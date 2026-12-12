@@ -11,7 +11,7 @@ export function FormulaireEntree(donnees: DonneesSaisie) {
     <FormulaireMouvement
       {...donnees}
       action={enregistrerEntreeAction}
-      libelleLieu="Lieu de réception"
+      champsLieu={[{ name: "lieuId", libelle: "Lieu de réception" }]}
       libelleBouton="Enregistrer l'entrée"
     >
       <label className="block flex-1 space-y-1 text-sm">

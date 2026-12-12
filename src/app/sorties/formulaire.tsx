@@ -12,7 +12,7 @@ export function FormulaireSortie(donnees: DonneesSaisie) {
     <FormulaireMouvement
       {...donnees}
       action={enregistrerSortieAction}
-      libelleLieu="Lieu de sortie"
+      champsLieu={[{ name: "lieuId", libelle: "Lieu de sortie" }]}
       libelleBouton="Enregistrer la sortie"
     >
       <label className="block flex-1 space-y-1 text-sm">

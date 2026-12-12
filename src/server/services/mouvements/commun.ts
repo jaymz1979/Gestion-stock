@@ -11,6 +11,7 @@ import { article, lieu, mouvement, stock } from "@/server/db/schema";
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type LigneArticle = typeof article.$inferSelect;
 export type LigneMouvement = typeof mouvement.$inferSelect;
+type LigneLieu = typeof lieu.$inferSelect;
 
 export const valorisationDe = (ligne: LigneArticle): Valorisation => ({
   quantiteTotale: new Decimal(ligne.quantiteTotale),
@@ -35,11 +36,28 @@ export async function verrouillerArticle(
 export async function verrouillerLieuActif(
   tx: Transaction,
   lieuId: string,
-): Promise<Resultat<typeof lieu.$inferSelect>> {
+): Promise<Resultat<LigneLieu>> {
   const [cible] = await tx.select().from(lieu).where(eq(lieu.id, lieuId)).for("share");
   if (!cible) return echec("INTROUVABLE", "Lieu introuvable");
   if (!cible.actif) return echec("LIEU_INACTIF", "Ce lieu est désactivé");
   return succes(cible);
+}
+
+/**
+ * Verrouille deux lieux actifs, toujours par identifiant croissant (ordre global fixe, pour
+ * qu'aucun couple de transactions ne puisse s'attendre mutuellement), et les rend dans l'ordre demandé.
+ */
+export async function verrouillerDeuxLieuxActifs(
+  tx: Transaction,
+  premierId: string,
+  secondId: string,
+): Promise<Resultat<[LigneLieu, LigneLieu]>> {
+  const [plusPetit, plusGrand] = [premierId, secondId].sort();
+  const a = await verrouillerLieuActif(tx, plusPetit);
+  if (!a.ok) return a;
+  const b = await verrouillerLieuActif(tx, plusGrand);
+  if (!b.ok) return b;
+  return succes(premierId === plusPetit ? [a.valeur, b.valeur] : [b.valeur, a.valeur]);
 }
 
 /** Résultat renvoyé au gérant, construit à partir de l'état après le mouvement. */

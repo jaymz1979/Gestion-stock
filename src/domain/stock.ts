@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES, type Categorie, type Unite } from "./article";
+import { identifiant } from "./identifiant";
 
 export const TAILLE_PAGE_STOCK = 50;
 
@@ -23,7 +24,7 @@ export const filtresStockSchema = z.object({
     .transform((t) => t.slice(0, 100))
     .optional()
     .catch(undefined),
-  lieuId: z.uuid().optional().catch(undefined),
+  lieuId: identifiant("Lieu invalide").optional().catch(undefined),
   categorie: z.enum(CATEGORIES).optional().catch(undefined),
   tri: z.enum(TRIS_STOCK).default("reference").catch("reference"),
   page: z.coerce.number().int().min(1).max(10_000).default(1).catch(1),

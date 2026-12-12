@@ -27,11 +27,19 @@ const DECIMALES_VALEUR = 4;
  * La valeur sortie est arrondie à la précision de stockage, et la même valeur est retirée
  * du stock : le journal des mouvements et la valorisation restent égaux au centime de centime.
  * Si le stock tombe à zéro, la valeur restante est forcée à zéro (pas de résidu d'arrondi).
+ *
+ * Précondition : `quantite` ≤ quantité totale. Sa violation est une erreur de programmation
+ * (l'appelant doit contrôler le stock du lieu, RG-12) : une exception est levée, jamais un stock négatif.
  */
 export function appliquerSortie(
   actuelle: Valorisation,
   quantite: Decimal,
 ): { apres: Valorisation; valeurSortie: Decimal } {
+  if (quantite.gt(actuelle.quantiteTotale)) {
+    throw new RangeError(
+      `Sortie impossible : ${quantite.toString()} demandés pour ${actuelle.quantiteTotale.toString()} en stock`,
+    );
+  }
   const quantiteTotale = actuelle.quantiteTotale.minus(quantite);
   if (quantiteTotale.isZero()) {
     return {
@@ -90,3 +98,7 @@ export function repartirAuCentime(parts: Decimal[], total: Decimal): Decimal[] {
 /** Écart entre la somme des parts et le total (nul si les données sont cohérentes). */
 export const ecartDeRepartition = (parts: Decimal[], total: Decimal): Decimal =>
   parts.reduce((t, p) => t.plus(p), new Decimal(0)).minus(total);
+
+/** Message d'insuffisance accordé : « 1 disponible », « 2,5 disponibles » (pluriel à partir de 2). */
+export const stockInsuffisant = (disponible: Decimal, precision = "") =>
+  `Stock insuffisant${precision} : ${formaterQuantite(disponible)} ${disponible.gte(2) ? "disponibles" : "disponible"}`;
