@@ -44,7 +44,8 @@ tests/                unit/ et integration/
 | US-01 Lieux | ✅ |
 | US-02 Articles | ✅ |
 | US-10 Connexion | ✅ |
-| US-03 à US-09 | À faire |
+| US-03 Entrées en stock | ✅ |
+| US-04 à US-09 | À faire |
 
 ## Déployer sur Vercel
 1. Importer le repo dans Vercel (preset Next.js).

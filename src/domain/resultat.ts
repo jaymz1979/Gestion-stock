@@ -7,7 +7,8 @@ export type CodeErreur =
   | "UNITE_VERROUILLEE"
   | "ARTICLE_NON_VIDE"
   | "ARTICLE_ARCHIVE"
-  | "CONFLIT_VERSION";
+  | "CONFLIT_VERSION"
+  | "LIEU_INACTIF";
 
 export type ErreurMetier = { code: CodeErreur; message: string };
 

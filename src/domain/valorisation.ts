@@ -1,0 +1,33 @@
+import Decimal from "decimal.js";
+
+/**
+ * Valorisation au coût moyen pondéré (ADR-0002) : on conserve la quantité et la valeur totales,
+ * le CMP en est déduit. Aucun arrondi n'est stocké, il n'y a donc pas de dérive.
+ */
+export type Valorisation = { quantiteTotale: Decimal; valeurTotale: Decimal };
+
+/** Entrée : valeur += q × prix d'achat ; quantité += q. */
+export function appliquerEntree(
+  actuelle: Valorisation,
+  quantite: Decimal,
+  prixUnitaire: Decimal,
+): Valorisation {
+  return {
+    quantiteTotale: actuelle.quantiteTotale.plus(quantite),
+    valeurTotale: actuelle.valeurTotale.plus(quantite.times(prixUnitaire)),
+  };
+}
+
+/** CMP exact (non arrondi) ; nul s'il n'y a pas de stock. */
+export function coutMoyen(valorisation: Valorisation): Decimal {
+  return valorisation.quantiteTotale.isZero()
+    ? new Decimal(0)
+    : valorisation.valeurTotale.dividedBy(valorisation.quantiteTotale);
+}
+
+/** Affichage en dirhams : l'arrondi n'intervient qu'ici. */
+export const formaterMontant = (montant: Decimal) =>
+  `${montant.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",")} MAD`;
+
+export const formaterQuantite = (quantite: Decimal) =>
+  quantite.toDecimalPlaces(3).toString().replace(".", ",");

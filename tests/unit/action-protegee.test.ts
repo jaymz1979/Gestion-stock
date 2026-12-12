@@ -54,6 +54,17 @@ describe("actionProtegee", () => {
     expect(deps.revalider).toHaveBeenCalledWith("/test");
   });
 
+  it("construit le message de succès à partir du résultat", async () => {
+    const etat = await creerFabriqueActions(dependances())({
+      nom: "action_test",
+      executer: async () => succes(42),
+      messageSucces: (n: number) => `Stock : ${n}`,
+      revalider: "/test",
+    })(ETAT_INITIAL, new FormData());
+
+    expect(etat).toEqual({ statut: "succes", message: "Stock : 42" });
+  });
+
   it("renvoie l'erreur métier sans rafraîchir", async () => {
     const deps = dependances();
 
