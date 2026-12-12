@@ -1,3 +1,5 @@
+import { succes, type ErreurMetier, type Resultat } from "@/domain/resultat";
+
 /** Code PostgreSQL d'une violation de contrainte d'unicité. */
 const VIOLATION_UNICITE = "23505";
 
@@ -10,4 +12,21 @@ export function estViolationUnicite(erreur: unknown, contrainte: string): boolea
     courant = e.cause;
   }
   return false;
+}
+
+/**
+ * Exécute une écriture et traduit la violation d'une contrainte d'unicité donnée en erreur métier.
+ * Toute autre erreur est propagée.
+ */
+export async function traduireUnicite<T>(
+  ecriture: () => Promise<T>,
+  contrainte: string,
+  erreur: ErreurMetier,
+): Promise<Resultat<T>> {
+  try {
+    return succes(await ecriture());
+  } catch (e) {
+    if (estViolationUnicite(e, contrainte)) return { ok: false, erreur };
+    throw e;
+  }
 }

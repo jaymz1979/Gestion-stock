@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { lireConfigAuth } from "@/server/auth/config";
+import { configAuth } from "@/server/auth/config";
 import {
   creerJeton,
   NOM_COOKIE_SESSION,
@@ -15,7 +15,7 @@ const PAGE_CONNEXION = "/connexion";
  * La protection effective reste exigerSession() dans les actions et les lectures.
  */
 export async function proxy(requete: NextRequest) {
-  const { secret } = lireConfigAuth();
+  const { secret } = configAuth();
   const chemin = requete.nextUrl.pathname;
   const session = await verifierJeton(requete.cookies.get(NOM_COOKIE_SESSION)?.value, secret);
 

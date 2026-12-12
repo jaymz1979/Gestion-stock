@@ -362,6 +362,7 @@ Scénario: Mauvais mot de passe
 2. Le seuil doit-il être fixé par article et par lieu (H4), ou seulement par article (tous lieux confondus) ?
 3. Combien d'articles et de lieux environ ? Cela conditionne la recherche et la pagination.
 4. L'application sera-t-elle utilisée sur mobile, en magasin ? Cela conditionne l'ergonomie de saisie.
+6. Peut-on renommer un lieu désactivé ? (actuellement autorisé — remonté par la revue tech lead)
 5. Faut-il pouvoir saisir des mouvements à une date passée ? Si oui, jusqu'à quand ? Cela a un impact sur le calcul du CMP.
 
 ## 5. Risques fonctionnels

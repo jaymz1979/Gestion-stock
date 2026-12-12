@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { lireConfigAuth } from "./config";
+import { configAuth } from "./config";
 import {
   creerJeton,
   NOM_COOKIE_SESSION,
@@ -15,7 +15,7 @@ import {
 /** Session courante, mémorisée pendant un rendu. */
 export const lireSession = cache(async (): Promise<Session | null> => {
   const jeton = (await cookies()).get(NOM_COOKIE_SESSION)?.value;
-  return verifierJeton(jeton, lireConfigAuth().secret);
+  return verifierJeton(jeton, configAuth().secret);
 });
 
 /**
@@ -29,7 +29,7 @@ export async function exigerSession(): Promise<Session> {
 }
 
 export async function ouvrirSession(session: Session): Promise<void> {
-  const jeton = await creerJeton(session, lireConfigAuth().secret);
+  const jeton = await creerJeton(session, configAuth().secret);
   (await cookies()).set(NOM_COOKIE_SESSION, jeton, optionsCookieSession);
 }
 

@@ -213,3 +213,6 @@ Règle de dépendance : `app → server/actions → server/services → domain`.
 
 - **ORM** : Drizzle remplace Prisma (voir [ADR-0003](../adr/0003-drizzle-au-lieu-de-prisma.md)). Dans ce document, « Prisma » se lit désormais « Drizzle ».
 - **UI** : Tailwind seul pour US-01 et US-02 ; shadcn/ui sera introduit si le besoin de composants riches apparaît.
+- **Server Actions** : toutes construites avec `actionProtegee()` (pattern *Decorator*), qui impose l'authentification, journalise les erreurs techniques et renvoie un message neutre. Un test d'architecture (`tests/unit/actions-securite.test.ts`) échoue si une action y échappe.
+- **Types du domaine** : `Lieu` et `Article` sont définis dans `src/domain` ; les services convertissent les lignes de base via un *mapper*. L'UI ne dépend plus du schéma Drizzle.
+- **Verrou optimiste** : `version` est contrôlée à chaque modification d'article (`CONFLIT_VERSION`).

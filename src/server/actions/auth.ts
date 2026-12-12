@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { fermerSession, ouvrirSession } from "@/server/auth/dal";
-import { lireConfigAuth } from "@/server/auth/config";
+import { configAuth } from "@/server/auth/config";
 import { destinationSure, verifierIdentifiants } from "@/server/auth/identifiants";
 import { champ, type EtatFormulaire } from "./etat";
 
@@ -15,7 +15,7 @@ export async function seConnecterAction(
 ): Promise<EtatFormulaire> {
   const identifiant = champ(formData, "identifiant") ?? "";
   const motDePasse = champ(formData, "motDePasse") ?? "";
-  const config = lireConfigAuth();
+  const config = configAuth();
 
   if (!(await verifierIdentifiants(identifiant, motDePasse, config))) {
     console.warn(JSON.stringify({ evenement: "connexion_refusee" }));
