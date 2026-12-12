@@ -1,8 +1,7 @@
 import Decimal from "decimal.js";
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import {
   creerArticleSchema,
-  echapperLike,
   modifierArticleSchema,
   type Article,
   type ArticleSelectionnable,
@@ -13,6 +12,7 @@ import { valider } from "@/domain/validation";
 import type { Db } from "@/server/db/client";
 import { traduireUnicite } from "@/server/db/erreurs";
 import { article, mouvement } from "@/server/db/schema";
+import { correspondATexte } from "./criteres-article";
 
 const RESULTATS_MAX = 100;
 const introuvable = () => echec("INTROUVABLE", "Article introuvable");
@@ -123,18 +123,13 @@ export async function rechercherArticles(
   db: Db,
   options: { texte?: string; inclureArchives?: boolean } = {},
 ): Promise<Article[]> {
-  const texte = options.texte?.trim();
-  const motif = texte ? `%${echapperLike(texte)}%` : undefined;
-  const correspond = (colonne: typeof article.reference | typeof article.designation) =>
-    sql`unaccent(${colonne}) ilike unaccent(${motif})`;
-
   const lignes = await db
     .select()
     .from(article)
     .where(
       and(
         options.inclureArchives ? undefined : eq(article.archive, false),
-        motif ? or(correspond(article.reference), correspond(article.designation)) : undefined,
+        correspondATexte(options.texte),
       ),
     )
     .orderBy(asc(article.reference))

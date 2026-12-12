@@ -59,10 +59,10 @@ describe("US-10 redirection après connexion", () => {
   it.each([
     ["/lieux", "/lieux"],
     ["/articles?q=vis", "/articles?q=vis"],
-    [undefined, "/articles"],
-    ["https://evil.example", "/articles"],
-    ["//evil.example", "/articles"],
-    ["/\\evil.example", "/articles"],
+    [undefined, "/stock"],
+    ["https://evil.example", "/stock"],
+    ["//evil.example", "/stock"],
+    ["/\\evil.example", "/stock"],
   ])("%s → %s", (depuis, attendu) => {
     expect(destinationSure(depuis)).toBe(attendu);
   });

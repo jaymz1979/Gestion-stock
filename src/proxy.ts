@@ -1,13 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { configAuth } from "@/server/auth/config";
+import { PAGE_ACCUEIL, PAGE_CONNEXION } from "@/server/auth/routes";
 import {
   creerJeton,
   NOM_COOKIE_SESSION,
   optionsCookieSession,
   verifierJeton,
 } from "@/server/auth/session";
-
-const PAGE_CONNEXION = "/connexion";
 
 /**
  * Contrôle optimiste (cookie seul, sans base) : redirige vers la connexion
@@ -21,7 +20,7 @@ export async function proxy(requete: NextRequest) {
 
   if (chemin === PAGE_CONNEXION) {
     return session
-      ? NextResponse.redirect(new URL("/articles", requete.nextUrl))
+      ? NextResponse.redirect(new URL(PAGE_ACCUEIL, requete.nextUrl))
       : NextResponse.next();
   }
 

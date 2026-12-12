@@ -7,6 +7,8 @@ import {
   formaterMontant,
   formaterQuantite,
   formaterQuantiteUnite,
+  ecartDeRepartition,
+  repartirAuCentime,
 } from "@/domain/valorisation";
 
 const d = (v: string) => new Decimal(v);
@@ -112,5 +114,41 @@ describe("affichage des quantités avec l'unité", () => {
     ["2.25", "LITRE", "2,25 litres"],
   ] as const)("%s %s → %s", (q, unite, attendu) => {
     expect(formaterQuantiteUnite(d(q), unite)).toBe(attendu);
+  });
+});
+
+describe("répartition au centime (affichage du tableau de bord)", () => {
+  const somme = (valeurs: Decimal[]) => valeurs.reduce((t, v) => t.plus(v), d("0"));
+
+  it("la somme des parts affichées égale le total affiché (pas d’écart d’un centime)", () => {
+    const parts = [d("662.928"), d("1482.188"), d("2448.784")];
+
+    const arrondis = repartirAuCentime(parts, d("4593.9"));
+
+    expect(arrondis.map((a) => a.toFixed(2))).toEqual(["662.93", "1482.19", "2448.78"]);
+    expect(somme(arrondis).toFixed(2)).toBe("4593.90");
+  });
+
+  it("tiers : 10 / 3 × 3 → 3,34 + 3,33 + 3,33", () => {
+    const tiers = d("10").dividedBy(3);
+
+    const arrondis = repartirAuCentime([tiers, tiers, tiers], d("10"));
+
+    expect(arrondis.map((a) => a.toFixed(2))).toEqual(["3.34", "3.33", "3.33"]);
+  });
+
+  it("parts déjà rondes inchangées ; liste vide", () => {
+    expect(repartirAuCentime([d("1.5"), d("2.25")], d("3.75")).map((a) => a.toString())).toEqual([
+      "1.5",
+      "2.25",
+    ]);
+    expect(repartirAuCentime([], d("0"))).toEqual([]);
+  });
+});
+
+describe("écart de répartition (détection d'incohérence)", () => {
+  it("nul pour des données cohérentes, mesuré sinon", () => {
+    expect(ecartDeRepartition([d("6"), d("4")], d("10")).toString()).toBe("0");
+    expect(ecartDeRepartition([d("6.009"), d("4.009")], d("10")).toString()).toBe("0.018");
   });
 });
