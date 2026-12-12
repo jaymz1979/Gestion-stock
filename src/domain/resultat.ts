@@ -9,7 +9,8 @@ export type CodeErreur =
   | "ARTICLE_ARCHIVE"
   | "CONFLIT_VERSION"
   | "LIEU_INACTIF"
-  | "CONFLIT_IDEMPOTENCE";
+  | "CONFLIT_IDEMPOTENCE"
+  | "STOCK_INSUFFISANT";
 
 export type ErreurMetier = { code: CodeErreur; message: string };
 

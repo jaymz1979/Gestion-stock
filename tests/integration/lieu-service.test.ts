@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   creerLieu,
@@ -6,6 +6,7 @@ import {
   listerLieux,
   renommerLieu,
 } from "@/server/services/lieu-service";
+import { enregistrerSortie } from "@/server/services/mouvements/sortie";
 import { utiliserDbDeTest } from "./db-test";
 import { uneEntree, unArticle, unLieu } from "./fixtures";
 
@@ -87,8 +88,13 @@ describe("US-01 Gérer les lieux de stockage", () => {
     const depot = await unLieu(db, "Dépôt Nord");
     const marteau = await unArticle(db);
     await uneEntree(db, marteau.id, depot.id, "1");
-    // Simule une sortie totale, en attendant le service de sortie (US-04).
-    await db.execute(sql`update stock set quantite = 0`);
+    await enregistrerSortie(db, {
+      articleId: marteau.id,
+      lieuId: depot.id,
+      quantite: "1",
+      motif: "VENTE",
+      idempotencyKey: randomUUID(),
+    });
 
     expect((await desactiverLieu(db, depot.id)).ok).toBe(true);
   });

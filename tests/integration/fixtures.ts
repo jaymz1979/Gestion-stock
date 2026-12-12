@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/client";
 import { article, lieu } from "@/server/db/schema";
-import { enregistrerEntree } from "@/server/services/mouvement-service";
+import { enregistrerEntree } from "@/server/services/mouvements/entree";
 
 export async function unLieu(db: Db, nom = "Magasin") {
   const [cree] = await db.insert(lieu).values({ nom }).returning();

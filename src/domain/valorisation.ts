@@ -19,6 +19,35 @@ export function appliquerEntree(
   };
 }
 
+/** Précision de stockage des valeurs (NUMERIC(16,4), ADR-0002). */
+const DECIMALES_VALEUR = 4;
+
+/**
+ * RG-13 : une sortie est valorisée au CMP du moment et ne modifie pas le CMP.
+ * La valeur sortie est arrondie à la précision de stockage, et la même valeur est retirée
+ * du stock : le journal des mouvements et la valorisation restent égaux au centime de centime.
+ * Si le stock tombe à zéro, la valeur restante est forcée à zéro (pas de résidu d'arrondi).
+ */
+export function appliquerSortie(
+  actuelle: Valorisation,
+  quantite: Decimal,
+): { apres: Valorisation; valeurSortie: Decimal } {
+  const quantiteTotale = actuelle.quantiteTotale.minus(quantite);
+  if (quantiteTotale.isZero()) {
+    return {
+      apres: { quantiteTotale, valeurTotale: new Decimal(0) },
+      valeurSortie: actuelle.valeurTotale,
+    };
+  }
+  const valeurSortie = quantite
+    .times(coutMoyen(actuelle))
+    .toDecimalPlaces(DECIMALES_VALEUR, Decimal.ROUND_HALF_UP);
+  return {
+    apres: { quantiteTotale, valeurTotale: actuelle.valeurTotale.minus(valeurSortie) },
+    valeurSortie,
+  };
+}
+
 /** CMP exact (non arrondi) ; nul s'il n'y a pas de stock. */
 export function coutMoyen(valorisation: Valorisation): Decimal {
   return valorisation.quantiteTotale.isZero()
