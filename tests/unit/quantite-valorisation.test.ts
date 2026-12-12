@@ -7,6 +7,7 @@ import {
   formaterMontant,
   formaterQuantite,
   formaterQuantiteUnite,
+  ecartDeRepartition,
   repartirAuCentime,
 } from "@/domain/valorisation";
 
@@ -142,5 +143,12 @@ describe("répartition au centime (affichage du tableau de bord)", () => {
       "2.25",
     ]);
     expect(repartirAuCentime([], d("0"))).toEqual([]);
+  });
+});
+
+describe("écart de répartition (détection d'incohérence)", () => {
+  it("nul pour des données cohérentes, mesuré sinon", () => {
+    expect(ecartDeRepartition([d("6"), d("4")], d("10")).toString()).toBe("0");
+    expect(ecartDeRepartition([d("6.009"), d("4.009")], d("10")).toString()).toBe("0.018");
   });
 });

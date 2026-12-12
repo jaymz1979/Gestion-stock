@@ -17,7 +17,12 @@ export const LIBELLES_TRI: Record<TriStock, string> = {
  * Toute valeur invalide est ignorée (filtre absent) plutôt que de provoquer une erreur.
  */
 export const filtresStockSchema = z.object({
-  texte: z.string().trim().max(100).optional().catch(undefined),
+  texte: z
+    .string()
+    .trim()
+    .transform((t) => t.slice(0, 100))
+    .optional()
+    .catch(undefined),
   lieuId: z.uuid().optional().catch(undefined),
   categorie: z.enum(CATEGORIES).optional().catch(undefined),
   tri: z.enum(TRIS_STOCK).default("reference").catch("reference"),

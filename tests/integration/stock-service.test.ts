@@ -123,6 +123,10 @@ describe("US-07 Consulter le stock et sa valeur", () => {
       );
     });
 
+    it("tronque une recherche trop longue au lieu de l'ignorer", () => {
+      expect(filtresStockSchema.parse({ texte: "x".repeat(150) }).texte).toHaveLength(100);
+    });
+
     it("ignore les filtres invalides au lieu d'échouer", () => {
       expect(
         filtres({

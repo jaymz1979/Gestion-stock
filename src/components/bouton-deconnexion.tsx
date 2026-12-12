@@ -5,7 +5,7 @@ export async function BoutonDeconnexion() {
   if (!(await lireSession())) return null;
   return (
     <form action={seDeconnecterAction} className="ml-auto">
-      <button className="text-sm hover:underline">Se déconnecter</button>
+      <button className="text-sm whitespace-nowrap hover:underline">Se déconnecter</button>
     </form>
   );
 }

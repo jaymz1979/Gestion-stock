@@ -57,3 +57,7 @@ export function repartirAuCentime(parts: Decimal[], total: Decimal): Decimal[] {
   }
   return resultat.map((c) => c.dividedBy(100));
 }
+
+/** Écart entre la somme des parts et le total (nul si les données sont cohérentes). */
+export const ecartDeRepartition = (parts: Decimal[], total: Decimal): Decimal =>
+  parts.reduce((t, p) => t.plus(p), new Decimal(0)).minus(total);
