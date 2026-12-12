@@ -15,7 +15,7 @@ import {
   executerIdempotent,
   valorisationDe,
   verrouillerArticle,
-  verrouillerLieuxActifs,
+  verrouillerDeuxLieuxActifs,
   type LigneMouvement,
   type Transaction,
 } from "./commun";
@@ -37,13 +37,14 @@ export async function enregistrerTransfert(
     db,
     idempotencyKey: saisie.idempotencyKey,
     estMemeSaisie: (existant) => estMemeTransfert(existant, saisie),
-    etatApres: (existant) => etatCourant(db, existant),
+    etatApres: (existant) => etatCourant(db, existant, saisie.lieuSourceId, saisie.lieuDestId),
     executer: () =>
       db.transaction(async (tx) => {
         const cible = await verrouillerArticle(tx, saisie.articleId);
         if (!cible.ok) return cible;
-        const lieux = await verrouillerLieuxActifs(tx, [saisie.lieuSourceId, saisie.lieuDestId]);
+        const lieux = await verrouillerDeuxLieuxActifs(tx, saisie.lieuSourceId, saisie.lieuDestId);
         if (!lieux.ok) return lieux;
+        const [depart, destination] = lieux.valeur;
 
         const quantite = validerQuantite(saisie.quantite, cible.valeur.unite);
         if (!quantite.ok) return quantite;
@@ -96,14 +97,8 @@ export async function enregistrerTransfert(
         return succes({
           mouvementId: cree.id,
           unite: cible.valeur.unite,
-          depart: {
-            nom: lieux.valeur.get(saisie.lieuSourceId)!.nom,
-            stock: stockDepart.toString(),
-          },
-          arrivee: {
-            nom: lieux.valeur.get(saisie.lieuDestId)!.nom,
-            stock: new Decimal(arrivee.quantite).toString(),
-          },
+          depart: { nom: depart.nom, stock: stockDepart.toString() },
+          arrivee: { nom: destination.nom, stock: new Decimal(arrivee.quantite).toString() },
           quantiteTotale: valorisation.quantiteTotale.toString(),
         });
       }),
@@ -137,9 +132,17 @@ function estMemeTransfert(existant: LigneMouvement, saisie: SaisieTransfert): bo
   );
 }
 
-/** État courant des deux lieux d'un transfert déjà enregistré (rejeu identique). */
-async function etatCourant(db: Db, existant: LigneMouvement): Promise<TransfertEnregistre> {
-  const lieuIds = [existant.lieuSourceId!, existant.lieuDestId!];
+/**
+ * État courant des deux lieux d'un transfert déjà enregistré (rejeu identique : les lieux
+ * de la saisie sont ceux du mouvement, vérifiés par estMemeTransfert).
+ */
+async function etatCourant(
+  db: Db,
+  existant: LigneMouvement,
+  departId: string,
+  arriveeId: string,
+): Promise<TransfertEnregistre> {
+  const lieuIds = [departId, arriveeId];
   const [[a], noms, quantites] = await Promise.all([
     db.select().from(article).where(eq(article.id, existant.articleId)),
     db.select({ id: lieu.id, nom: lieu.nom }).from(lieu).where(inArray(lieu.id, lieuIds)),

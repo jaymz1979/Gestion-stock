@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Unite } from "./article";
+import { identifiant } from "./identifiant";
 
 export const COMMENTAIRE_MAX = 500;
 
@@ -14,7 +15,7 @@ export const LIBELLES_MOTIF: Record<MotifSortie, string> = {
 
 /** Champs communs à toute saisie de mouvement, hors lieu(x). Quantité et prix restent du texte, validés selon l'unité. */
 const saisieMouvement = {
-  articleId: z.uuid({ error: "Choisissez un article" }),
+  articleId: identifiant("Choisissez un article"),
   quantite: z.string({ error: "La quantité est obligatoire" }),
   commentaire: z
     .string()
@@ -23,13 +24,13 @@ const saisieMouvement = {
     .optional()
     .transform((c) => c || undefined),
   /** Généré à l'ouverture du formulaire : un rejeu ne crée pas de second mouvement. */
-  idempotencyKey: z.uuid({ error: "Formulaire invalide, rechargez la page" }),
+  idempotencyKey: identifiant("Formulaire invalide, rechargez la page"),
 };
 
 /** US-03 / RG-08 */
 export const entreeSchema = z.object({
   ...saisieMouvement,
-  lieuId: z.uuid({ error: "Choisissez un lieu" }),
+  lieuId: identifiant("Choisissez un lieu"),
   prixUnitaire: z.string({ error: "Le prix d'achat est obligatoire" }),
 });
 export type SaisieEntree = z.infer<typeof entreeSchema>;
@@ -37,7 +38,7 @@ export type SaisieEntree = z.infer<typeof entreeSchema>;
 /** US-04 / RG-11 */
 export const sortieSchema = z.object({
   ...saisieMouvement,
-  lieuId: z.uuid({ error: "Choisissez un lieu" }),
+  lieuId: identifiant("Choisissez un lieu"),
   motif: z.enum(MOTIFS_SORTIE, { error: "Choisissez un motif" }),
 });
 export type SaisieSortie = z.infer<typeof sortieSchema>;
@@ -46,8 +47,8 @@ export type SaisieSortie = z.infer<typeof sortieSchema>;
 export const transfertSchema = z
   .object({
     ...saisieMouvement,
-    lieuSourceId: z.uuid({ error: "Choisissez le lieu de départ" }),
-    lieuDestId: z.uuid({ error: "Choisissez le lieu d'arrivée" }),
+    lieuSourceId: identifiant("Choisissez le lieu de départ"),
+    lieuDestId: identifiant("Choisissez le lieu d'arrivée"),
   })
   .refine((t) => t.lieuSourceId !== t.lieuDestId, {
     error: "Le lieu d'arrivée doit être différent du lieu de départ",

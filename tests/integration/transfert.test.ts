@@ -143,6 +143,47 @@ describe("US-05 Transférer du stock entre deux lieux", () => {
     expect(!r.ok && r.erreur.message).toBe("Stock insuffisant au départ : 0 disponible");
   });
 
+  describe("identifiants non canoniques (revue PR #8)", () => {
+    it("accepte des identifiants en majuscules comme leurs équivalents en minuscules", async () => {
+      const { marteau, depot, magasin } = await situationDeLaSpec();
+
+      const r = await enregistrerTransfert(
+        db,
+        transfert(marteau.id.toUpperCase(), depot.id.toUpperCase(), magasin.id, "5"),
+      );
+
+      expect(r.ok && r.valeur).toMatchObject({ depart: { stock: "5" }, arrivee: { stock: "7" } });
+    });
+
+    it("refuse le même lieu écrit avec une casse différente (RG-14, message métier)", async () => {
+      const { marteau, magasin } = await situationDeLaSpec();
+
+      const r = await enregistrerTransfert(
+        db,
+        transfert(marteau.id, magasin.id, magasin.id.toUpperCase(), "1"),
+      );
+
+      expect(!r.ok && r.erreur.message).toBe(
+        "Le lieu d'arrivée doit être différent du lieu de départ",
+      );
+    });
+
+    it("reconnaît un rejeu identique envoyé avec une autre casse (pas de faux conflit)", async () => {
+      const { marteau, depot, magasin } = await situationDeLaSpec();
+      const saisie = transfert(marteau.id, depot.id, magasin.id, "2");
+      const premier = await enregistrerTransfert(db, saisie);
+
+      const rejeu = await enregistrerTransfert(db, {
+        ...saisie,
+        articleId: saisie.articleId.toUpperCase(),
+        lieuSourceId: saisie.lieuSourceId.toUpperCase(),
+        idempotencyKey: saisie.idempotencyKey.toUpperCase(),
+      });
+
+      expect(rejeu).toEqual(premier);
+    });
+  });
+
   it.each([
     ["départ désactivé", "depart"],
     ["arrivée désactivée", "arrivee"],
