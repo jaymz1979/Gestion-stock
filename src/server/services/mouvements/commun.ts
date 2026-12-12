@@ -42,6 +42,23 @@ export async function verrouillerLieuActif(
   return succes(cible);
 }
 
+/**
+ * Verrouille plusieurs lieux actifs, toujours par identifiant croissant (ordre global fixe,
+ * pour qu'aucun couple de transactions ne puisse s'attendre mutuellement).
+ */
+export async function verrouillerLieuxActifs(
+  tx: Transaction,
+  lieuIds: string[],
+): Promise<Resultat<Map<string, typeof lieu.$inferSelect>>> {
+  const verrouilles = new Map<string, typeof lieu.$inferSelect>();
+  for (const id of [...lieuIds].sort()) {
+    const r = await verrouillerLieuActif(tx, id);
+    if (!r.ok) return r;
+    verrouilles.set(id, r.valeur);
+  }
+  return succes(verrouilles);
+}
+
 /** Résultat renvoyé au gérant, construit à partir de l'état après le mouvement. */
 export function resultat(params: {
   mouvementId: string;

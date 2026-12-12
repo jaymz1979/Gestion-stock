@@ -5,12 +5,12 @@ import type { MouvementEnregistre } from "@/domain/mouvement";
 import { formaterMontant, formaterQuantiteUnite } from "@/domain/valorisation";
 import { enregistrerEntree } from "@/server/services/mouvements/entree";
 import { enregistrerSortie } from "@/server/services/mouvements/sortie";
+import { enregistrerTransfert } from "@/server/services/mouvements/transfert";
 import { actionProtegee } from "./action-protegee.server";
 import { champ } from "./etat";
 
 const champsCommuns = (formData: FormData) => ({
   articleId: champ(formData, "articleId"),
-  lieuId: champ(formData, "lieuId"),
   quantite: champ(formData, "quantite"),
   commentaire: champ(formData, "commentaire"),
   idempotencyKey: champ(formData, "idempotencyKey"),
@@ -27,6 +27,7 @@ export const enregistrerEntreeAction = actionProtegee({
   executer: (db, formData) =>
     enregistrerEntree(db, {
       ...champsCommuns(formData),
+      lieuId: champ(formData, "lieuId"),
       prixUnitaire: champ(formData, "prixUnitaire"),
     }),
   messageSucces: (r) =>
@@ -37,8 +38,30 @@ export const enregistrerEntreeAction = actionProtegee({
 export const enregistrerSortieAction = actionProtegee({
   nom: "enregistrer_sortie",
   executer: (db, formData) =>
-    enregistrerSortie(db, { ...champsCommuns(formData), motif: champ(formData, "motif") }),
+    enregistrerSortie(db, {
+      ...champsCommuns(formData),
+      lieuId: champ(formData, "lieuId"),
+      motif: champ(formData, "motif"),
+    }),
   messageSucces: (r) =>
     `Sortie enregistrée. ${etatDuStock(r)} · valeur sortie : ${formaterMontant(new Decimal(r.valeur))}`,
   revalider: "/sorties",
+});
+
+export const enregistrerTransfertAction = actionProtegee({
+  nom: "enregistrer_transfert",
+  executer: (db, formData) =>
+    enregistrerTransfert(db, {
+      ...champsCommuns(formData),
+      lieuSourceId: champ(formData, "lieuSourceId"),
+      lieuDestId: champ(formData, "lieuDestId"),
+    }),
+  messageSucces: (r) => {
+    const q = (v: string) => formaterQuantiteUnite(new Decimal(v), r.unite);
+    return (
+      `Transfert enregistré. ${r.depart.nom} : ${q(r.depart.stock)} · ` +
+      `${r.arrivee.nom} : ${q(r.arrivee.stock)} · stock total inchangé : ${q(r.quantiteTotale)}`
+    );
+  },
+  revalider: "/transferts",
 });

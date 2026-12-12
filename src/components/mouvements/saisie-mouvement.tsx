@@ -12,16 +12,20 @@ import type { DonneesSaisie } from "./formulaire-mouvement";
  */
 export async function SaisieMouvement(props: {
   verbe: string;
+  /** Nombre de lieux actifs nécessaires (2 pour un transfert). */
+  lieuxMinimum?: number;
   formulaire: (donnees: DonneesSaisie) => ReactNode;
 }) {
   await exigerSession();
   const db = getDb();
   const [articles, lieux] = await Promise.all([listerArticlesSelectionnables(db), listerLieux(db)]);
 
-  if (articles.length === 0 || lieux.length === 0) {
+  const lieuxMinimum = props.lieuxMinimum ?? 1;
+  if (articles.length === 0 || lieux.length < lieuxMinimum) {
     return (
       <p className="text-sm opacity-70">
-        Créez d&apos;abord au moins un article et un lieu actif pour {props.verbe}.
+        Créez d&apos;abord au moins un article et{" "}
+        {lieuxMinimum > 1 ? `${lieuxMinimum} lieux actifs` : "un lieu actif"} pour {props.verbe}.
       </p>
     );
   }

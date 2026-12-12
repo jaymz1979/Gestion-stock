@@ -4,7 +4,7 @@ import { sortieSchema, type MouvementEnregistre, type SaisieSortie } from "@/dom
 import { lireDecimal, validerQuantite } from "@/domain/quantite";
 import { echec, succes, type Resultat } from "@/domain/resultat";
 import { valider } from "@/domain/validation";
-import { appliquerSortie, formaterQuantite } from "@/domain/valorisation";
+import { appliquerSortie, stockInsuffisant } from "@/domain/valorisation";
 import type { Db } from "@/server/db/client";
 import { article, mouvement, stock } from "@/server/db/schema";
 import {
@@ -47,7 +47,7 @@ export async function enregistrerSortie(
 
         const disponible = await verrouillerStock(tx, cible.valeur.id, saisie.lieuId);
         if (quantite.valeur.gt(disponible)) {
-          return echec("STOCK_INSUFFISANT", `Stock insuffisant : ${disponibles(disponible)}`);
+          return echec("STOCK_INSUFFISANT", stockInsuffisant(disponible));
         }
 
         const { apres, valeurSortie } = appliquerSortie(
@@ -110,10 +110,6 @@ async function verrouillerStock(
     .for("update");
   return new Decimal(ligne?.quantite ?? 0);
 }
-
-/** « 2 disponibles », « 1 disponible », « 0 disponible » (accord français, pluriel à partir de 2). */
-const disponibles = (quantite: Decimal) =>
-  `${formaterQuantite(quantite)} ${quantite.gte(2) ? "disponibles" : "disponible"}`;
 
 function estMemeSortie(existant: LigneMouvement, saisie: SaisieSortie): boolean {
   const quantite = lireDecimal(saisie.quantite);

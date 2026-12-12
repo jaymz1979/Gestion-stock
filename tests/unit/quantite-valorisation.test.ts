@@ -179,6 +179,12 @@ describe("RG-13 sortie valorisée au CMP", () => {
     expect(apres.valeurTotale.toString()).toBe("66.6667");
   });
 
+  it("refuse une sortie supérieure au stock (précondition garantie par le domaine)", () => {
+    expect(() => appliquerSortie(stockDe("2", "100"), d("3"))).toThrow(
+      "Sortie impossible : 3 demandés pour 2 en stock",
+    );
+  });
+
   it("des sorties successives vident exactement la valeur (somme des sorties = valeur initiale)", () => {
     let v = stockDe("3", "100");
     let sorti = d("0");

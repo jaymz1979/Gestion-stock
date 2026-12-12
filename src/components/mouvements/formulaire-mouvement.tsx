@@ -26,14 +26,15 @@ export type DonneesSaisie = {
 
 type Props = DonneesSaisie & {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
-  libelleLieu: string;
+  /** Champ(s) de lieu : un seul pour une entrée ou une sortie, deux pour un transfert. */
+  champsLieu: { name: string; libelle: string }[];
   libelleBouton: string;
   /** Champs propres au type de mouvement (prix d'achat, motif…), affichés après la quantité. */
   children?: ReactNode;
 };
 
 /**
- * Formulaire commun aux mouvements (entrée, sortie…) : article, lieu, quantité, commentaire.
+ * Formulaire commun aux mouvements (entrée, sortie, transfert) : article, lieu(x), quantité, commentaire.
  * Envoi sans réinitialisation automatique (comportement par défaut de <form action>) :
  * après une erreur, le gérant garde sa saisie ; le formulaire n'est vidé qu'après un succès.
  */
@@ -67,19 +68,21 @@ export function FormulaireMouvement(props: Props) {
           ))}
         </select>
       </label>
-      <label className="block space-y-1 text-sm">
-        <span>{props.libelleLieu}</span>
-        <select name="lieuId" required defaultValue="" className="champ w-full">
-          <option value="" disabled>
-            Choisir un lieu
-          </option>
-          {props.lieux.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.nom}
+      {props.champsLieu.map((champ) => (
+        <label key={champ.name} className="block space-y-1 text-sm">
+          <span>{champ.libelle}</span>
+          <select name={champ.name} required defaultValue="" className="champ w-full">
+            <option value="" disabled>
+              Choisir un lieu
             </option>
-          ))}
-        </select>
-      </label>
+            {props.lieux.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
       <div className="flex flex-wrap gap-3">
         <label className="block flex-1 space-y-1 text-sm">
           <span>Quantité</span>

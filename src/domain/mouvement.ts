@@ -12,10 +12,9 @@ export const LIBELLES_MOTIF: Record<MotifSortie, string> = {
   USAGE_INTERNE: "Usage interne",
 };
 
-/** Champs communs à toute saisie de mouvement. Quantité et prix restent du texte, validés selon l'unité. */
+/** Champs communs à toute saisie de mouvement, hors lieu(x). Quantité et prix restent du texte, validés selon l'unité. */
 const saisieMouvement = {
   articleId: z.uuid({ error: "Choisissez un article" }),
-  lieuId: z.uuid({ error: "Choisissez un lieu" }),
   quantite: z.string({ error: "La quantité est obligatoire" }),
   commentaire: z
     .string()
@@ -30,6 +29,7 @@ const saisieMouvement = {
 /** US-03 / RG-08 */
 export const entreeSchema = z.object({
   ...saisieMouvement,
+  lieuId: z.uuid({ error: "Choisissez un lieu" }),
   prixUnitaire: z.string({ error: "Le prix d'achat est obligatoire" }),
 });
 export type SaisieEntree = z.infer<typeof entreeSchema>;
@@ -37,9 +37,31 @@ export type SaisieEntree = z.infer<typeof entreeSchema>;
 /** US-04 / RG-11 */
 export const sortieSchema = z.object({
   ...saisieMouvement,
+  lieuId: z.uuid({ error: "Choisissez un lieu" }),
   motif: z.enum(MOTIFS_SORTIE, { error: "Choisissez un motif" }),
 });
 export type SaisieSortie = z.infer<typeof sortieSchema>;
+
+/** US-05 / RG-14 : deux lieux distincts. */
+export const transfertSchema = z
+  .object({
+    ...saisieMouvement,
+    lieuSourceId: z.uuid({ error: "Choisissez le lieu de départ" }),
+    lieuDestId: z.uuid({ error: "Choisissez le lieu d'arrivée" }),
+  })
+  .refine((t) => t.lieuSourceId !== t.lieuDestId, {
+    error: "Le lieu d'arrivée doit être différent du lieu de départ",
+  });
+export type SaisieTransfert = z.infer<typeof transfertSchema>;
+
+/** Résultat d'un transfert : le stock des deux lieux après le déplacement. */
+export type TransfertEnregistre = {
+  mouvementId: string;
+  unite: Unite;
+  depart: { nom: string; stock: string };
+  arrivee: { nom: string; stock: string };
+  quantiteTotale: string;
+};
 
 /** Résultat d'un mouvement, pour informer le gérant. Décimaux normalisés (sans zéros inutiles). */
 export type MouvementEnregistre = {
