@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { listerLieux } from "@/server/services/lieu-service";
 import { ActionsLieu, FormulaireNouveauLieu } from "./formulaires";
@@ -16,6 +17,7 @@ export default function PageLieux() {
 }
 
 async function ListeLieux() {
+  await exigerSession();
   const lieux = await listerLieux(getDb(), { inclureInactifs: true });
   if (lieux.length === 0)
     return <p className="text-sm opacity-70">Aucun lieu pour l&apos;instant.</p>;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LIBELLES_CATEGORIE, LIBELLES_UNITE } from "@/domain/article";
+import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { rechercherArticles } from "@/server/services/article-service";
 import { BoutonArchiver, FormulaireNouvelArticle } from "./formulaires";
@@ -18,6 +19,7 @@ export default function PageArticles({ searchParams }: PageProps<"/articles">) {
 }
 
 async function Catalogue({ searchParams }: Pick<PageProps<"/articles">, "searchParams">) {
+  await exigerSession();
   const { q, archives } = await searchParams;
   const texte = typeof q === "string" ? q : "";
   const inclureArchives = archives === "1";
