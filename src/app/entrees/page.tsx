@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
-import { rechercherArticles } from "@/server/services/article-service";
+import { listerArticlesSelectionnables } from "@/server/services/article-service";
 import { listerLieux } from "@/server/services/lieu-service";
 import { FormulaireEntree } from "./formulaire";
 
@@ -20,7 +20,7 @@ export default function PageEntrees() {
 async function Saisie() {
   await exigerSession();
   const db = getDb();
-  const [articles, lieux] = await Promise.all([rechercherArticles(db), listerLieux(db)]);
+  const [articles, lieux] = await Promise.all([listerArticlesSelectionnables(db), listerLieux(db)]);
 
   if (articles.length === 0 || lieux.length === 0) {
     return (

@@ -168,6 +168,49 @@ describe("US-03 Enregistrer une entrée en stock", () => {
     expect(await db.select().from(mouvement)).toHaveLength(1);
   });
 
+  it.each([
+    ["autre article", { autreArticle: true }],
+    ["autre quantité", { quantite: "6" }],
+    ["autre prix", { prixUnitaire: "11" }],
+  ])(
+    "refuse une clé déjà utilisée avec une autre saisie (%s) : jamais de faux succès",
+    async (
+      _cas,
+      {
+        autreArticle,
+        ...difference
+      }: { autreArticle?: boolean; quantite?: string; prixUnitaire?: string },
+    ) => {
+      const lieuId = (await unLieu(db)).id;
+      const saisie = entree((await unArticle(db, "A1")).id, lieuId, "5", "10");
+      await enregistrerEntree(db, saisie);
+      const autre = await unArticle(db, "A2");
+
+      const r = await enregistrerEntree(db, {
+        ...saisie,
+        ...difference,
+        ...(autreArticle ? { articleId: autre.id } : {}),
+      });
+
+      expect(!r.ok && r.erreur.code).toBe("CONFLIT_IDEMPOTENCE");
+      expect(await db.select().from(mouvement)).toHaveLength(1);
+      expect((await etatArticle(autre.id)).quantiteTotale).toBe("0.000");
+    },
+  );
+
+  it("considère « 5 » et « 5,000 » comme la même saisie lors d'un rejeu", async () => {
+    const saisie = entree((await unArticle(db)).id, (await unLieu(db)).id, "5", "10");
+    await enregistrerEntree(db, saisie);
+
+    const rejeu = await enregistrerEntree(db, {
+      ...saisie,
+      quantite: "5,000",
+      prixUnitaire: "10,00",
+    });
+
+    expect(rejeu.ok).toBe(true);
+  });
+
   it("est idempotente même en cas de double envoi simultané", async () => {
     const saisie = entree((await unArticle(db)).id, (await unLieu(db)).id, "5", "10");
 

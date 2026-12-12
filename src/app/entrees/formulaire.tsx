@@ -2,14 +2,14 @@
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import { MessageFormulaire } from "@/components/message-formulaire";
-import { LIBELLES_UNITE, type Article } from "@/domain/article";
+import { LIBELLES_UNITE, type ArticleSelectionnable } from "@/domain/article";
 import type { Lieu } from "@/domain/lieu";
 import { COMMENTAIRE_MAX } from "@/domain/mouvement";
 import { ETAT_INITIAL } from "@/server/actions/etat";
 import { enregistrerEntreeAction } from "@/server/actions/mouvements";
 
 type Props = {
-  articles: Pick<Article, "id" | "reference" | "designation" | "unite">[];
+  articles: ArticleSelectionnable[];
   lieux: Pick<Lieu, "id" | "nom">[];
   /**
    * Clé d'idempotence générée par le serveur à chaque rendu de la page : après un succès,

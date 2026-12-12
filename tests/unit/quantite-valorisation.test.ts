@@ -6,6 +6,7 @@ import {
   coutMoyen,
   formaterMontant,
   formaterQuantite,
+  formaterQuantiteUnite,
 } from "@/domain/valorisation";
 
 const d = (v: string) => new Decimal(v);
@@ -98,5 +99,18 @@ describe("RG-10 / ADR-0002 valorisation au CMP", () => {
   it("formate pour l'affichage (arrondi uniquement ici)", () => {
     expect(formaterMontant(d("55.555"))).toBe("55,56 MAD");
     expect(formaterQuantite(d("2.500"))).toBe("2,5");
+  });
+});
+
+describe("affichage des quantités avec l'unité", () => {
+  it.each([
+    ["1", "PIECE", "1 pièce"],
+    ["20", "PIECE", "20 pièces"],
+    ["1.5", "METRE", "1,5 mètre"],
+    ["2", "LOT", "2 lots"],
+    ["3", "KG", "3 kg"],
+    ["2.25", "LITRE", "2,25 litres"],
+  ] as const)("%s %s → %s", (q, unite, attendu) => {
+    expect(formaterQuantiteUnite(d(q), unite)).toBe(attendu);
   });
 });

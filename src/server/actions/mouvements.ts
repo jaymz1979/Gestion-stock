@@ -1,7 +1,7 @@
 "use server";
 
 import Decimal from "decimal.js";
-import { formaterMontant, formaterQuantite } from "@/domain/valorisation";
+import { formaterMontant, formaterQuantiteUnite } from "@/domain/valorisation";
 import { enregistrerEntree } from "@/server/services/mouvement-service";
 import { actionProtegee } from "./action-protegee.server";
 import { champ } from "./etat";
@@ -18,8 +18,8 @@ export const enregistrerEntreeAction = actionProtegee({
       idempotencyKey: champ(formData, "idempotencyKey"),
     }),
   messageSucces: (r) =>
-    `Entrée enregistrée. Stock dans ce lieu : ${formaterQuantite(new Decimal(r.stockLieu))} · ` +
-    `stock total : ${formaterQuantite(new Decimal(r.quantiteTotale))} · ` +
+    `Entrée enregistrée. Stock dans ce lieu : ${formaterQuantiteUnite(new Decimal(r.stockLieu), r.unite)} · ` +
+    `stock total : ${formaterQuantiteUnite(new Decimal(r.quantiteTotale), r.unite)} · ` +
     `coût moyen : ${formaterMontant(new Decimal(r.coutMoyen))}`,
   revalider: "/entrees",
 });

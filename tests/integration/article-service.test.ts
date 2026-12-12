@@ -3,12 +3,13 @@ import {
   archiverArticle,
   creerArticle,
   modifierArticle,
+  listerArticlesSelectionnables,
   rechercherArticles,
   trouverArticle,
 } from "@/server/services/article-service";
 import { article } from "@/server/db/schema";
 import { utiliserDbDeTest } from "./db-test";
-import { insererStock, unArticle, unLieu } from "./fixtures";
+import { uneEntree, unArticle, unLieu } from "./fixtures";
 
 const db = utiliserDbDeTest();
 
@@ -77,7 +78,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
 
   it("refuse le changement d'unité après un mouvement (RG-05)", async () => {
     const marteau = await unArticle(db);
-    await insererStock(db, marteau.id, (await unLieu(db)).id, "3");
+    await uneEntree(db, marteau.id, (await unLieu(db)).id, "3");
 
     const resultat = await modifierArticle(db, marteau.id, {
       designation: marteau.designation,
@@ -91,7 +92,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
 
   it("autorise les autres modifications après un mouvement si l'unité ne change pas", async () => {
     const marteau = await unArticle(db);
-    await insererStock(db, marteau.id, (await unLieu(db)).id, "3");
+    await uneEntree(db, marteau.id, (await unLieu(db)).id, "3");
 
     const resultat = await modifierArticle(db, marteau.id, {
       designation: "Marteau 500 g manche bois",
@@ -127,8 +128,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
 
   it("refuse l'archivage d'un article qui a du stock (RG-06)", async () => {
     const marteau = await unArticle(db);
-    await insererStock(db, marteau.id, (await unLieu(db)).id, "3");
-    await db.update(article).set({ quantiteTotale: "3" });
+    await uneEntree(db, marteau.id, (await unLieu(db)).id, "3");
 
     const resultat = await archiverArticle(db, marteau.id);
 
@@ -176,6 +176,25 @@ describe("US-02 Gérer le catalogue d'articles", () => {
       "unite",
       "version",
     ]);
+  });
+
+  it("propose à la saisie TOUS les articles actifs, au-delà de la limite de la recherche", async () => {
+    await db.insert(article).values(
+      Array.from({ length: 101 }, (_, i) => ({
+        reference: `ART-${String(i).padStart(3, "0")}`,
+        designation: "Article",
+        categorie: "OUTILLAGE" as const,
+        unite: "PIECE" as const,
+      })),
+    );
+    await archiverArticle(db, (await rechercherArticles(db, { texte: "ART-000" }))[0].id);
+
+    const proposes = await listerArticlesSelectionnables(db);
+
+    expect(proposes).toHaveLength(100);
+    expect(proposes.map((a) => a.reference)).toContain("ART-100");
+    expect(proposes.map((a) => a.reference)).not.toContain("ART-000");
+    expect(Object.keys(proposes[0]).sort()).toEqual(["designation", "id", "reference", "unite"]);
   });
 
   describe("recherche (RG-07)", () => {

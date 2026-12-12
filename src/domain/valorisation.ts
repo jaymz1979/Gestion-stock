@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { libelleUnite, type Unite } from "./article";
 
 /**
  * Valorisation au coût moyen pondéré (ADR-0002) : on conserve la quantité et la valeur totales,
@@ -31,3 +32,7 @@ export const formaterMontant = (montant: Decimal) =>
 
 export const formaterQuantite = (quantite: Decimal) =>
   quantite.toDecimalPlaces(3).toString().replace(".", ",");
+
+/** Quantité suivie de son unité accordée, ex. « 20 pièces », « 1,5 mètre », « 3 kg ». */
+export const formaterQuantiteUnite = (quantite: Decimal, unite: Unite) =>
+  `${formaterQuantite(quantite)} ${libelleUnite(unite, quantite.gte(2))}`;

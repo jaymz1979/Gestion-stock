@@ -35,6 +35,15 @@ export type Article = {
   version: number;
 };
 
+/** Ce dont un formulaire de mouvement a besoin pour proposer un article (ISP). */
+export type ArticleSelectionnable = Pick<Article, "id" | "reference" | "designation" | "unite">;
+
+/** Libellé d'une quantité avec son unité, accordé (règle française : pluriel à partir de 2). */
+export function libelleUnite(unite: Unite, pluriel: boolean): string {
+  if (unite === "KG") return "kg";
+  return pluriel ? `${LIBELLES_UNITE[unite]}s` : LIBELLES_UNITE[unite];
+}
+
 /** RG-09 : les unités pièce et lot n'acceptent que des quantités entières. */
 export const uniteEstEntiere = (unite: Unite) => unite === "PIECE" || unite === "LOT";
 

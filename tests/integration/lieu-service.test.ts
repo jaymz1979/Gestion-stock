@@ -7,7 +7,7 @@ import {
   renommerLieu,
 } from "@/server/services/lieu-service";
 import { utiliserDbDeTest } from "./db-test";
-import { insererStock, unArticle, unLieu } from "./fixtures";
+import { uneEntree, unArticle, unLieu } from "./fixtures";
 
 const db = utiliserDbDeTest();
 
@@ -73,7 +73,7 @@ describe("US-01 Gérer les lieux de stockage", () => {
   it("refuse la désactivation si le lieu contient du stock (RG-02)", async () => {
     const depot = await unLieu(db, "Dépôt Nord");
     const marteau = await unArticle(db);
-    await insererStock(db, marteau.id, depot.id, "5");
+    await uneEntree(db, marteau.id, depot.id, "5");
 
     const resultat = await desactiverLieu(db, depot.id);
 
@@ -86,7 +86,8 @@ describe("US-01 Gérer les lieux de stockage", () => {
   it("autorise la désactivation si le stock du lieu est revenu à zéro", async () => {
     const depot = await unLieu(db, "Dépôt Nord");
     const marteau = await unArticle(db);
-    await insererStock(db, marteau.id, depot.id, "0.001");
+    await uneEntree(db, marteau.id, depot.id, "1");
+    // Simule une sortie totale, en attendant le service de sortie (US-04).
     await db.execute(sql`update stock set quantite = 0`);
 
     expect((await desactiverLieu(db, depot.id)).ok).toBe(true);

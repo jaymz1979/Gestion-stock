@@ -8,7 +8,8 @@ export type CodeErreur =
   | "ARTICLE_NON_VIDE"
   | "ARTICLE_ARCHIVE"
   | "CONFLIT_VERSION"
-  | "LIEU_INACTIF";
+  | "LIEU_INACTIF"
+  | "CONFLIT_IDEMPOTENCE";
 
 export type ErreurMetier = { code: CodeErreur; message: string };
 

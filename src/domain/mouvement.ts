@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Unite } from "./article";
 
 export const COMMENTAIRE_MAX = 500;
 
@@ -23,6 +24,7 @@ export type SaisieEntree = z.infer<typeof entreeSchema>;
 /** Résultat d'une entrée, pour informer le gérant. Décimaux normalisés (sans zéros inutiles). */
 export type EntreeEnregistree = {
   mouvementId: string;
+  unite: Unite;
   /** Stock de l'article dans le lieu, après l'entrée. */
   stockLieu: string;
   quantiteTotale: string;
