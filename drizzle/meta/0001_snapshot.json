@@ -1,0 +1,565 @@
+{
+  "id": "35c8e352-8823-4375-932d-ba9139300a59",
+  "prevId": "97fec00a-9242-4a79-ba58-5f015b3be520",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.article": {
+      "name": "article",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "designation": {
+          "name": "designation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categorie": {
+          "name": "categorie",
+          "type": "categorie",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unite": {
+          "name": "unite",
+          "type": "unite",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite_totale": {
+          "name": "quantite_totale",
+          "type": "numeric(14, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "valeur_totale": {
+          "name": "valeur_totale",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "archive": {
+          "name": "archive",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "article_reference_unique_ci": {
+          "name": "article_reference_unique_ci",
+          "columns": [
+            {
+              "expression": "lower(\"reference\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "article_quantite_totale_positive": {
+          "name": "article_quantite_totale_positive",
+          "value": "\"article\".\"quantite_totale\" >= 0"
+        },
+        "article_valeur_totale_positive": {
+          "name": "article_valeur_totale_positive",
+          "value": "\"article\".\"valeur_totale\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lieu": {
+      "name": "lieu",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "lieu_nom_unique_ci": {
+          "name": "lieu_nom_unique_ci",
+          "columns": [
+            {
+              "expression": "lower(\"nom\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "lieu_nom_longueur": {
+          "name": "lieu_nom_longueur",
+          "value": "char_length(\"lieu\".\"nom\") between 1 and 50"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.mouvement": {
+      "name": "mouvement",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "type": {
+          "name": "type",
+          "type": "type_mouvement",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "article_id": {
+          "name": "article_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lieu_source_id": {
+          "name": "lieu_source_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lieu_dest_id": {
+          "name": "lieu_dest_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantite": {
+          "name": "quantite",
+          "type": "numeric(14, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prix_unitaire": {
+          "name": "prix_unitaire",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valeur": {
+          "name": "valeur",
+          "type": "numeric(16, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motif": {
+          "name": "motif",
+          "type": "motif_sortie",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "statut_mouvement",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ACTIF'"
+        },
+        "annule_mouvement_id": {
+          "name": "annule_mouvement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "mouvement_annulation_unique": {
+          "name": "mouvement_annulation_unique",
+          "columns": [
+            {
+              "expression": "annule_mouvement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mouvement_idempotency_unique": {
+          "name": "mouvement_idempotency_unique",
+          "columns": [
+            {
+              "expression": "idempotency_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mouvement_article_date_idx": {
+          "name": "mouvement_article_date_idx",
+          "columns": [
+            {
+              "expression": "article_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cree_le",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mouvement_date_idx": {
+          "name": "mouvement_date_idx",
+          "columns": [
+            {
+              "expression": "cree_le",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "mouvement_article_id_article_id_fk": {
+          "name": "mouvement_article_id_article_id_fk",
+          "tableFrom": "mouvement",
+          "tableTo": "article",
+          "columnsFrom": [
+            "article_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mouvement_lieu_source_id_lieu_id_fk": {
+          "name": "mouvement_lieu_source_id_lieu_id_fk",
+          "tableFrom": "mouvement",
+          "tableTo": "lieu",
+          "columnsFrom": [
+            "lieu_source_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mouvement_lieu_dest_id_lieu_id_fk": {
+          "name": "mouvement_lieu_dest_id_lieu_id_fk",
+          "tableFrom": "mouvement",
+          "tableTo": "lieu",
+          "columnsFrom": [
+            "lieu_dest_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mouvement_annule_mouvement_id_mouvement_id_fk": {
+          "name": "mouvement_annule_mouvement_id_mouvement_id_fk",
+          "tableFrom": "mouvement",
+          "tableTo": "mouvement",
+          "columnsFrom": [
+            "annule_mouvement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "mouvement_quantite_positive": {
+          "name": "mouvement_quantite_positive",
+          "value": "\"mouvement\".\"quantite\" > 0"
+        },
+        "mouvement_lieux_coherents": {
+          "name": "mouvement_lieux_coherents",
+          "value": "\"mouvement\".\"lieu_source_id\" is distinct from \"mouvement\".\"lieu_dest_id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.stock": {
+      "name": "stock",
+      "schema": "",
+      "columns": {
+        "article_id": {
+          "name": "article_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lieu_id": {
+          "name": "lieu_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantite": {
+          "name": "quantite",
+          "type": "numeric(14, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "seuil": {
+          "name": "seuil",
+          "type": "numeric(14, 3)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "stock_lieu_idx": {
+          "name": "stock_lieu_idx",
+          "columns": [
+            {
+              "expression": "lieu_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stock_article_id_article_id_fk": {
+          "name": "stock_article_id_article_id_fk",
+          "tableFrom": "stock",
+          "tableTo": "article",
+          "columnsFrom": [
+            "article_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stock_lieu_id_lieu_id_fk": {
+          "name": "stock_lieu_id_lieu_id_fk",
+          "tableFrom": "stock",
+          "tableTo": "lieu",
+          "columnsFrom": [
+            "lieu_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "stock_article_id_lieu_id_pk": {
+          "name": "stock_article_id_lieu_id_pk",
+          "columns": [
+            "article_id",
+            "lieu_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "stock_quantite_positive": {
+          "name": "stock_quantite_positive",
+          "value": "\"stock\".\"quantite\" >= 0"
+        },
+        "stock_seuil_positif": {
+          "name": "stock_seuil_positif",
+          "value": "\"stock\".\"seuil\" is null or \"stock\".\"seuil\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.categorie": {
+      "name": "categorie",
+      "schema": "public",
+      "values": [
+        "QUINCAILLERIE",
+        "MENUISERIE",
+        "JARDINAGE",
+        "OUTILLAGE"
+      ]
+    },
+    "public.motif_sortie": {
+      "name": "motif_sortie",
+      "schema": "public",
+      "values": [
+        "VENTE",
+        "CASSE_PERTE",
+        "USAGE_INTERNE"
+      ]
+    },
+    "public.statut_mouvement": {
+      "name": "statut_mouvement",
+      "schema": "public",
+      "values": [
+        "ACTIF",
+        "ANNULE"
+      ]
+    },
+    "public.type_mouvement": {
+      "name": "type_mouvement",
+      "schema": "public",
+      "values": [
+        "ENTREE",
+        "SORTIE",
+        "TRANSFERT",
+        "ANNULATION"
+      ]
+    },
+    "public.unite": {
+      "name": "unite",
+      "schema": "public",
+      "values": [
+        "PIECE",
+        "LOT",
+        "METRE",
+        "KG",
+        "LITRE"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+export const CATEGORIES = ["QUINCAILLERIE", "MENUISERIE", "JARDINAGE", "OUTILLAGE"] as const;
+export const UNITES = ["PIECE", "LOT", "METRE", "KG", "LITRE"] as const;
+
+export type Categorie = (typeof CATEGORIES)[number];
+export type Unite = (typeof UNITES)[number];
+
+export const LIBELLES_CATEGORIE: Record<Categorie, string> = {
+  QUINCAILLERIE: "Quincaillerie",
+  MENUISERIE: "Menuiserie",
+  JARDINAGE: "Jardinage",
+  OUTILLAGE: "Outillage",
+};
+
+export const LIBELLES_UNITE: Record<Unite, string> = {
+  PIECE: "pièce",
+  LOT: "lot",
+  METRE: "mètre",
+  KG: "kg",
+  LITRE: "litre",
+};
+
+/** RG-09 : les unités pièce et lot n'acceptent que des quantités entières. */
+export const uniteEstEntiere = (unite: Unite) => unite === "PIECE" || unite === "LOT";
+
+const reference = z
+  .string({ error: "La référence est obligatoire" })
+  .trim()
+  .min(1, "La référence est obligatoire")
+  .max(30, "La référence ne doit pas dépasser 30 caractères")
+  .regex(/^\S+$/, "La référence ne doit pas contenir d'espace");
+
+const designation = z
+  .string({ error: "La désignation est obligatoire" })
+  .trim()
+  .min(1, "La désignation est obligatoire")
+  .max(200, "La désignation ne doit pas dépasser 200 caractères");
+
+const categorie = z.enum(CATEGORIES, { error: "Catégorie invalide" });
+const unite = z.enum(UNITES, { error: "Unité invalide" });
+
+/** RG-04 */
+export const creerArticleSchema = z.object({ reference, designation, categorie, unite });
+export type CreerArticle = z.infer<typeof creerArticleSchema>;
+
+/** La référence n'est pas modifiable : c'est l'identifiant métier de l'article. */
+export const modifierArticleSchema = z.object({ designation, categorie, unite });
+export type ModifierArticle = z.infer<typeof modifierArticleSchema>;
+
+/** RG-07 : échappe les jokers SQL LIKE d'un texte saisi. */
+export const echapperLike = (texte: string) => texte.replace(/[\\%_]/g, (c) => `\\${c}`);
