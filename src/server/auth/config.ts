@@ -28,3 +28,11 @@ export function lireConfigAuth(env: Record<string, string | undefined> = process
     hashMotDePasse,
   };
 }
+
+let configMemorisee: ConfigAuth | undefined;
+
+/** Configuration du processus, validée une seule fois. */
+export function configAuth(): ConfigAuth {
+  configMemorisee ??= lireConfigAuth();
+  return configMemorisee;
+}

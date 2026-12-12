@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { z } from "zod";
 import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { trouverArticle } from "@/server/services/article-service";
@@ -17,7 +16,6 @@ export default function PageArticle({ params }: PageProps<"/articles/[id]">) {
 async function EditionArticle({ params }: Pick<PageProps<"/articles/[id]">, "params">) {
   await exigerSession();
   const { id } = await params;
-  if (!z.uuid().safeParse(id).success) notFound();
   const article = await trouverArticle(getDb(), id);
   if (!article) notFound();
 
@@ -34,6 +32,7 @@ async function EditionArticle({ params }: Pick<PageProps<"/articles/[id]">, "par
           designation={article.designation}
           categorie={article.categorie}
           unite={article.unite}
+          version={article.version}
         />
       )}
     </section>

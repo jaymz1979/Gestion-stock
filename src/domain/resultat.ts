@@ -6,7 +6,8 @@ export type CodeErreur =
   | "REFERENCE_EXISTANTE"
   | "UNITE_VERROUILLEE"
   | "ARTICLE_NON_VIDE"
-  | "ARTICLE_ARCHIVE";
+  | "ARTICLE_ARCHIVE"
+  | "CONFLIT_VERSION";
 
 export type ErreurMetier = { code: CodeErreur; message: string };
 

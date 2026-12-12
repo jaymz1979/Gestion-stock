@@ -92,6 +92,16 @@ describe("US-01 Gérer les lieux de stockage", () => {
     expect((await desactiverLieu(db, depot.id)).ok).toBe(true);
   });
 
+  it.each([
+    ["renommer", () => renommerLieu(db, "abc", "Nouveau")],
+    ["désactiver", () => desactiverLieu(db, "abc")],
+    ["désactiver (id non textuel)", () => desactiverLieu(db, 42)],
+  ])("%s : un identifiant malformé est traité comme introuvable", async (_cas, operation) => {
+    const resultat = await operation();
+
+    expect(!resultat.ok && resultat.erreur.code).toBe("INTROUVABLE");
+  });
+
   it("signale un lieu introuvable", async () => {
     const resultat = await desactiverLieu(db, "00000000-0000-0000-0000-000000000000");
 

@@ -4,6 +4,7 @@ import {
   creerArticle,
   modifierArticle,
   rechercherArticles,
+  trouverArticle,
 } from "@/server/services/article-service";
 import { article } from "@/server/db/schema";
 import { utiliserDbDeTest } from "./db-test";
@@ -63,6 +64,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
       designation: "Marteau de menuisier 500 g",
       categorie: "MENUISERIE",
       unite: "LOT",
+      version: marteau.version,
     });
 
     expect(resultat.ok && resultat.valeur).toMatchObject({
@@ -81,6 +83,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
       designation: marteau.designation,
       categorie: marteau.categorie,
       unite: "METRE",
+      version: marteau.version,
     });
 
     expect(!resultat.ok && resultat.erreur.code).toBe("UNITE_VERROUILLEE");
@@ -94,6 +97,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
       designation: "Marteau 500 g manche bois",
       categorie: marteau.categorie,
       unite: marteau.unite,
+      version: marteau.version,
     });
 
     expect(resultat.ok).toBe(true);
@@ -115,6 +119,7 @@ describe("US-02 Gérer le catalogue d'articles", () => {
       designation: "Autre",
       categorie: marteau.categorie,
       unite: marteau.unite,
+      version: marteau.version + 1,
     });
 
     expect(!resultat.ok && resultat.erreur.code).toBe("ARTICLE_ARCHIVE");
@@ -128,6 +133,49 @@ describe("US-02 Gérer le catalogue d'articles", () => {
     const resultat = await archiverArticle(db, marteau.id);
 
     expect(!resultat.ok && resultat.erreur.code).toBe("ARTICLE_NON_VIDE");
+  });
+
+  it("refuse une modification fondée sur une version périmée (modification concurrente)", async () => {
+    const marteau = await unArticle(db);
+    const premier = { designation: "Onglet 1", categorie: marteau.categorie, unite: marteau.unite };
+    expect((await modifierArticle(db, marteau.id, { ...premier, version: 1 })).ok).toBe(true);
+
+    const second = await modifierArticle(db, marteau.id, {
+      ...premier,
+      designation: "Onglet 2",
+      version: 1,
+    });
+
+    expect(!second.ok && second.erreur.code).toBe("CONFLIT_VERSION");
+    expect((await trouverArticle(db, marteau.id))?.designation).toBe("Onglet 1");
+  });
+
+  it.each([
+    ["modifier", (id: string) => modifierArticle(db, id, { ...vis, version: 1 })],
+    ["archiver", (id: string) => archiverArticle(db, id)],
+  ])("%s : un identifiant malformé est traité comme introuvable", async (_cas, operation) => {
+    const resultat = await operation("abc");
+
+    expect(!resultat.ok && resultat.erreur.code).toBe("INTROUVABLE");
+  });
+
+  it("trouverArticle renvoie undefined pour un identifiant malformé", async () => {
+    expect(await trouverArticle(db, "abc")).toBeUndefined();
+  });
+
+  it("n'expose que les champs du domaine (pas de colonne technique de la base)", async () => {
+    const resultat = await creerArticle(db, vis);
+
+    expect(resultat.ok && Object.keys(resultat.valeur).sort()).toEqual([
+      "archive",
+      "categorie",
+      "designation",
+      "id",
+      "quantiteTotale",
+      "reference",
+      "unite",
+      "version",
+    ]);
   });
 
   describe("recherche (RG-07)", () => {

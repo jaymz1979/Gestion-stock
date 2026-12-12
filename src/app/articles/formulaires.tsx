@@ -94,11 +94,13 @@ export function FormulaireModificationArticle(props: {
   designation: string;
   categorie: Categorie;
   unite: Unite;
+  version: number;
 }) {
   const [etat, action, enCours] = useActionState(modifierArticleAction, ETAT_INITIAL);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="id" value={props.id} />
+      <input type="hidden" name="version" value={props.version} />
       <div className="flex flex-wrap gap-2">
         <ChampsArticle {...props} />
       </div>

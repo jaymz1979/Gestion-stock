@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Lieu de stockage, tel que l'application le manipule (indépendant de la base). */
+export type Lieu = { id: string; nom: string; actif: boolean };
+
 export const NOM_LIEU_MAX = 50;
 
 /** RG-01 : nom obligatoire, 50 caractères au plus. */
