@@ -5,6 +5,7 @@ import {
   echapperLike,
   modifierArticleSchema,
   type Article,
+  type ArticleSelectionnable,
 } from "@/domain/article";
 import { estIdentifiantValide } from "@/domain/identifiant";
 import { echec, succes, type Resultat } from "@/domain/resultat";
@@ -139,4 +140,21 @@ export async function rechercherArticles(
     .orderBy(asc(article.reference))
     .limit(RESULTATS_MAX);
   return lignes.map(versArticle);
+}
+
+/**
+ * Articles proposés à la saisie d'un mouvement : tous les articles actifs, sans limite
+ * (contrairement à la recherche du catalogue), avec les seuls champs utiles.
+ */
+export async function listerArticlesSelectionnables(db: Db): Promise<ArticleSelectionnable[]> {
+  return db
+    .select({
+      id: article.id,
+      reference: article.reference,
+      designation: article.designation,
+      unite: article.unite,
+    })
+    .from(article)
+    .where(eq(article.archive, false))
+    .orderBy(asc(article.reference));
 }

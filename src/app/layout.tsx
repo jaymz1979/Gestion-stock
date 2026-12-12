@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 const LIENS = [
   { href: "/articles", libelle: "Articles" },
   { href: "/lieux", libelle: "Lieux" },
+  { href: "/entrees", libelle: "Entrées" },
 ] as const;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

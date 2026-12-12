@@ -19,7 +19,8 @@ export type DefinitionAction<T> = {
   /** Nom technique, pour les journaux. */
   nom: string;
   executer: (db: Db, formData: FormData) => Promise<Resultat<T>>;
-  messageSucces: string;
+  /** Message fixe, ou construit à partir du résultat (ex. le nouveau stock). */
+  messageSucces: string | ((valeur: T) => string);
   /** Route à rafraîchir après un succès. */
   revalider: string;
 };
@@ -59,7 +60,10 @@ export function creerFabriqueActions(dependances: DependancesAction) {
         const resultat = await definition.executer(dependances.db(), formData);
         if (!resultat.ok) return { statut: "erreur", message: resultat.erreur.message };
         dependances.revalider(definition.revalider);
-        return { statut: "succes", message: definition.messageSucces };
+        const { messageSucces } = definition;
+        const message =
+          typeof messageSucces === "function" ? messageSucces(resultat.valeur) : messageSucces;
+        return { statut: "succes", message };
       } catch (erreur) {
         dependances.relancerErreurFramework(erreur);
         dependances.journaliser({
