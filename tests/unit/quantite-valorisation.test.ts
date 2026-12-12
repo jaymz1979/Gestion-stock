@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { lireDecimal, validerPrixUnitaire, validerQuantite } from "@/domain/quantite";
 import {
   appliquerEntree,
+  appliquerSortie,
   coutMoyen,
   formaterMontant,
   formaterQuantite,
@@ -150,5 +151,44 @@ describe("écart de répartition (détection d'incohérence)", () => {
   it("nul pour des données cohérentes, mesuré sinon", () => {
     expect(ecartDeRepartition([d("6"), d("4")], d("10")).toString()).toBe("0");
     expect(ecartDeRepartition([d("6.009"), d("4.009")], d("10")).toString()).toBe("0.018");
+  });
+});
+
+describe("RG-13 sortie valorisée au CMP", () => {
+  const stockDe = (q: string, v: string) => ({ quantiteTotale: d(q), valeurTotale: d(v) });
+
+  it("scénario de la spec : 20 pièces au CMP de 55, sortie de 3 → 17 pièces, CMP inchangé", () => {
+    const { apres, valeurSortie } = appliquerSortie(stockDe("20", "1100"), d("3"));
+
+    expect(valeurSortie.toString()).toBe("165");
+    expect(apres.quantiteTotale.toString()).toBe("17");
+    expect(coutMoyen(apres).toString()).toBe("55");
+  });
+
+  it("sortie du stock exact : quantité et valeur à zéro, sans résidu", () => {
+    const { apres, valeurSortie } = appliquerSortie(stockDe("3", "100"), d("3"));
+
+    expect(apres).toEqual({ quantiteTotale: d("0"), valeurTotale: d("0") });
+    expect(valeurSortie.toString()).toBe("100");
+  });
+
+  it("CMP non rond (100 / 3) : valeur sortie arrondie à 4 décimales, retirée telle quelle", () => {
+    const { apres, valeurSortie } = appliquerSortie(stockDe("3", "100"), d("1"));
+
+    expect(valeurSortie.toString()).toBe("33.3333");
+    expect(apres.valeurTotale.toString()).toBe("66.6667");
+  });
+
+  it("des sorties successives vident exactement la valeur (somme des sorties = valeur initiale)", () => {
+    let v = stockDe("3", "100");
+    let sorti = d("0");
+    for (let i = 0; i < 3; i++) {
+      const r = appliquerSortie(v, d("1"));
+      sorti = sorti.plus(r.valeurSortie);
+      v = r.apres;
+    }
+
+    expect(sorti.toString()).toBe("100");
+    expect(v.valeurTotale.toString()).toBe("0");
   });
 });

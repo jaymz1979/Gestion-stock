@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { article, mouvement, stock } from "@/server/db/schema";
 import { archiverArticle } from "@/server/services/article-service";
 import { desactiverLieu } from "@/server/services/lieu-service";
-import { enregistrerEntree } from "@/server/services/mouvement-service";
+import { enregistrerEntree } from "@/server/services/mouvements/entree";
 import { utiliserDbDeTest } from "./db-test";
 import { unArticle, unLieu } from "./fixtures";
 

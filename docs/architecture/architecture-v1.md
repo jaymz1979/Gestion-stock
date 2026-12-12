@@ -216,3 +216,5 @@ Règle de dépendance : `app → server/actions → server/services → domain`.
 - **Server Actions** : toutes construites avec `actionProtegee()` (pattern *Decorator*), qui impose l'authentification, journalise les erreurs techniques et renvoie un message neutre. Un test d'architecture (`tests/unit/actions-securite.test.ts`) échoue si une action y échappe.
 - **Types du domaine** : `Lieu` et `Article` sont définis dans `src/domain` ; les services convertissent les lignes de base via un *mapper*. L'UI ne dépend plus du schéma Drizzle.
 - **Verrou optimiste** : `version` est contrôlée à chaque modification d'article (`CONFLIT_VERSION`).
+- **Mouvements, un service par cas d'usage** (`src/server/services/mouvements/`) : `entree.ts`, `sortie.ts`, et `commun.ts` qui factorise les verrous (ordre fixe : article → lieu → stock) et l'idempotence générique (`executerIdempotent`). Les cas d'usage suivants (transfert, annulation) s'y ajoutent sans modifier l'existant (OCP).
+- **Valeur d'une sortie** : quantité × CMP, arrondie à 4 décimales (précision de stockage) et retirée telle quelle de la valeur de l'article ; la valeur est forcée à 0 quand le stock tombe à 0 (ADR-0002).
