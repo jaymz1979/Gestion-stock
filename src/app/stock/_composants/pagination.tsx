@@ -1,25 +1,26 @@
-import Link from "next/link";
+import { Pagination, urlAvecPage } from "@/components/pagination";
 import type { FiltresStock, PageStock } from "@/domain/stock";
 
-export function Pagination({ page, filtres }: { page: PageStock; filtres: FiltresStock }) {
-  if (page.nombrePages <= 1) return null;
-  const lien = (numero: number) => {
-    const params = new URLSearchParams();
-    if (filtres.texte) params.set("q", filtres.texte);
-    if (filtres.lieuId) params.set("lieu", filtres.lieuId);
-    if (filtres.categorie) params.set("categorie", filtres.categorie);
-    if (filtres.tri !== "reference") params.set("tri", filtres.tri);
-    if (filtres.inclureArchives) params.set("archives", "1");
-    params.set("page", String(numero));
-    return `/stock?${params}`;
-  };
+export function PaginationStock({ page, filtres }: { page: PageStock; filtres: FiltresStock }) {
   return (
-    <nav className="flex items-center gap-4 text-sm" aria-label="Pagination">
-      {page.page > 1 && <Link href={lien(page.page - 1)}>← Précédente</Link>}
-      <span>
-        Page {page.page} / {page.nombrePages} · {page.total} articles
-      </span>
-      {page.page < page.nombrePages && <Link href={lien(page.page + 1)}>Suivante →</Link>}
-    </nav>
+    <Pagination
+      page={page.page}
+      nombrePages={page.nombrePages}
+      total={page.total}
+      libelleTotal="articles"
+      lien={(numero) =>
+        urlAvecPage(
+          "/stock",
+          {
+            q: filtres.texte,
+            lieu: filtres.lieuId,
+            categorie: filtres.categorie,
+            tri: filtres.tri === "reference" ? undefined : filtres.tri,
+            archives: filtres.inclureArchives ? "1" : undefined,
+          },
+          numero,
+        )
+      }
+    />
   );
 }

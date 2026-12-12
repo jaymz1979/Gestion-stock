@@ -6,7 +6,7 @@ import { listerLieux } from "@/server/services/lieu-service";
 import { compterAlertes } from "@/server/services/alertes-service";
 import { consulterStock, syntheseStock } from "@/server/services/stock-service";
 import { Filtres } from "./_composants/filtres";
-import { Pagination } from "./_composants/pagination";
+import { PaginationStock } from "./_composants/pagination";
 import { TableauDeBord } from "./_composants/tableau-de-bord";
 import { VueStock } from "./_composants/vue-stock";
 
@@ -46,7 +46,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/stock">, "searchParams
       <TableauDeBord synthese={synthese} alertes={alertes} />
       <Filtres filtres={filtres} lieux={lieux} />
       <VueStock page={page} lieux={lieux} />
-      <Pagination page={page} filtres={filtres} />
+      <PaginationStock page={page} filtres={filtres} />
     </>
   );
 }

@@ -49,7 +49,8 @@ tests/                unit/ et integration/
 | US-04 Sorties de stock | ✅ |
 | US-05 Transferts entre lieux | ✅ |
 | US-09 Seuils et alertes | ✅ |
-| US-06, US-08 (Should) | À faire |
+| US-08 Historique des mouvements | ✅ |
+| US-06 Annulation (Should) | À faire |
 
 ## Déployer sur Vercel
 1. Importer le repo dans Vercel (preset Next.js).

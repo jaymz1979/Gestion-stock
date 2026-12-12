@@ -17,6 +17,7 @@ const LIENS = [
   { href: "/entrees", libelle: "Entrées" },
   { href: "/sorties", libelle: "Sorties" },
   { href: "/transferts", libelle: "Transferts" },
+  { href: "/historique", libelle: "Historique" },
 ] as const;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
