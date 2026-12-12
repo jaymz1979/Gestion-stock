@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { trouverArticle } from "@/server/services/article-service";
+import { lireSeuils } from "@/server/services/seuils-service";
 import { FormulaireModificationArticle } from "../formulaires";
+import { FormulaireSeuils } from "./seuils";
 
 export default function PageArticle({ params }: PageProps<"/articles/[id]">) {
   return (
@@ -16,8 +18,10 @@ export default function PageArticle({ params }: PageProps<"/articles/[id]">) {
 async function EditionArticle({ params }: Pick<PageProps<"/articles/[id]">, "params">) {
   await exigerSession();
   const { id } = await params;
-  const article = await trouverArticle(getDb(), id);
+  const db = getDb();
+  const article = await trouverArticle(db, id);
   if (!article) notFound();
+  const seuils = article.archive ? [] : await lireSeuils(db, article.id);
 
   return (
     <section className="space-y-4">
@@ -34,6 +38,12 @@ async function EditionArticle({ params }: Pick<PageProps<"/articles/[id]">, "par
           unite={article.unite}
           version={article.version}
         />
+      )}
+      {!article.archive && (
+        <div className="space-y-3 pt-4">
+          <h2 className="font-semibold">Seuils d&apos;alerte par lieu</h2>
+          <FormulaireSeuils articleId={article.id} unite={article.unite} seuils={seuils} />
+        </div>
       )}
     </section>
   );

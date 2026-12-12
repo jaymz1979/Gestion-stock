@@ -3,6 +3,7 @@ import { filtresStockSchema } from "@/domain/stock";
 import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { listerLieux } from "@/server/services/lieu-service";
+import { compterAlertes } from "@/server/services/alertes-service";
 import { consulterStock, syntheseStock } from "@/server/services/stock-service";
 import { Filtres } from "./_composants/filtres";
 import { Pagination } from "./_composants/pagination";
@@ -33,15 +34,16 @@ async function Contenu({ searchParams }: Pick<PageProps<"/stock">, "searchParams
     inclureArchives: brut.archives,
   });
   const db = getDb();
-  const [synthese, lieux, page] = await Promise.all([
+  const [synthese, lieux, page, alertes] = await Promise.all([
     syntheseStock(db),
     listerLieux(db),
     consulterStock(db, filtres),
+    compterAlertes(db),
   ]);
 
   return (
     <>
-      <TableauDeBord synthese={synthese} />
+      <TableauDeBord synthese={synthese} alertes={alertes} />
       <Filtres filtres={filtres} lieux={lieux} />
       <VueStock page={page} lieux={lieux} />
       <Pagination page={page} filtres={filtres} />

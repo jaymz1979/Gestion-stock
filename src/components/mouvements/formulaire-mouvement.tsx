@@ -1,18 +1,12 @@
 "use client";
 
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 import { MessageFormulaire } from "@/components/message-formulaire";
 import { LIBELLES_UNITE, type ArticleSelectionnable } from "@/domain/article";
 import type { Lieu } from "@/domain/lieu";
 import { COMMENTAIRE_MAX } from "@/domain/mouvement";
-import { ETAT_INITIAL, type EtatFormulaire } from "@/server/actions/etat";
+import { useEnvoiFormulaire } from "@/components/use-envoi-formulaire";
+import type { EtatFormulaire } from "@/server/actions/etat";
 
 export type DonneesSaisie = {
   articles: ArticleSelectionnable[];
@@ -35,22 +29,12 @@ type Props = DonneesSaisie & {
 
 /**
  * Formulaire commun aux mouvements (entrée, sortie, transfert) : article, lieu(x), quantité, commentaire.
- * Envoi sans réinitialisation automatique (comportement par défaut de <form action>) :
- * après une erreur, le gérant garde sa saisie ; le formulaire n'est vidé qu'après un succès.
+ * Après une erreur, le gérant garde sa saisie ; le formulaire n'est vidé qu'après un succès.
  */
 export function FormulaireMouvement(props: Props) {
-  const [etat, action, enCours] = useActionState(props.action, ETAT_INITIAL);
-  const formulaire = useRef<HTMLFormElement>(null);
-
-  const envoyer = (evenement: FormEvent<HTMLFormElement>) => {
-    evenement.preventDefault();
-    const donnees = new FormData(evenement.currentTarget);
-    startTransition(() => action(donnees));
-  };
-
-  useEffect(() => {
-    if (etat.statut === "succes") formulaire.current?.reset();
-  }, [etat]);
+  const { etat, enCours, formulaire, envoyer } = useEnvoiFormulaire(props.action, {
+    viderApresSucces: true,
+  });
 
   return (
     <form ref={formulaire} onSubmit={envoyer} className="max-w-xl space-y-3">

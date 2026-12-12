@@ -12,11 +12,9 @@ import {
   executerIdempotent,
   resultat,
   valorisationDe,
-  verrouillerArticle,
-  verrouillerLieuActif,
   type LigneMouvement,
-  type Transaction,
 } from "./commun";
+import { verrouillerArticle, verrouillerLieuActif, type Transaction } from "../verrous";
 
 /**
  * US-04 : enregistre une sortie (vente, casse, usage interne) depuis un lieu.
