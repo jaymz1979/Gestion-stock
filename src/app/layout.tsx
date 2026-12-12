@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 const LIENS = [
+  { href: "/stock", libelle: "Stock" },
   { href: "/articles", libelle: "Articles" },
   { href: "/lieux", libelle: "Lieux" },
   { href: "/entrees", libelle: "Entrées" },

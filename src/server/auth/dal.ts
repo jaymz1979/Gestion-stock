@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { configAuth } from "./config";
+import { PAGE_CONNEXION } from "./routes";
 import {
   creerJeton,
   NOM_COOKIE_SESSION,
@@ -24,7 +25,7 @@ export const lireSession = cache(async (): Promise<Session | null> => {
  */
 export async function exigerSession(): Promise<Session> {
   const session = await lireSession();
-  if (!session) redirect("/connexion");
+  if (!session) redirect(PAGE_CONNEXION);
   return session;
 }
 

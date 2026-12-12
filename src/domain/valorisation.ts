@@ -36,3 +36,24 @@ export const formaterQuantite = (quantite: Decimal) =>
 /** Quantité suivie de son unité accordée, ex. « 20 pièces », « 1,5 mètre », « 3 kg ». */
 export const formaterQuantiteUnite = (quantite: Decimal, unite: Unite) =>
   `${formaterQuantite(quantite)} ${libelleUnite(unite, quantite.gte(2))}`;
+
+/**
+ * Arrondit au centime une répartition de `total` (plus forts restes) : les parts affichées
+ * ont pour somme exacte le total affiché, sans écart d'un centime dû aux arrondis séparés.
+ */
+export function repartirAuCentime(parts: Decimal[], total: Decimal): Decimal[] {
+  const centimes = (d: Decimal) => d.times(100);
+  const planchers = parts.map((p) => centimes(p).floor());
+  const cible = centimes(total).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  let reste = cible.minus(planchers.reduce((t, p) => t.plus(p), new Decimal(0))).toNumber();
+  const ordre = parts
+    .map((p, i) => ({ i, fraction: centimes(p).minus(planchers[i]) }))
+    .sort((a, b) => b.fraction.comparedTo(a.fraction) || a.i - b.i);
+  const resultat = [...planchers];
+  for (const { i } of ordre) {
+    if (reste <= 0) break;
+    resultat[i] = resultat[i].plus(1);
+    reste--;
+  }
+  return resultat.map((c) => c.dividedBy(100));
+}

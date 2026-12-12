@@ -1,5 +1,6 @@
 "use server";
 
+import { PAGE_CONNEXION } from "@/server/auth/routes";
 import { redirect } from "next/navigation";
 import { fermerSession, ouvrirSession } from "@/server/auth/dal";
 import { configAuth } from "@/server/auth/config";
@@ -28,5 +29,5 @@ export async function seConnecterAction(
 
 export async function seDeconnecterAction(): Promise<void> {
   await fermerSession();
-  redirect("/connexion");
+  redirect(PAGE_CONNEXION);
 }

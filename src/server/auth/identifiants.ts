@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { timingSafeEqual } from "node:crypto";
 import type { ConfigAuth } from "./config";
+import { PAGE_ACCUEIL } from "./routes";
 
 /** Comparaison en temps constant, pour ne pas révéler l'identifiant par la durée de réponse. */
 function egaliteConstante(a: string, b: string): boolean {
@@ -29,7 +30,7 @@ export async function verifierIdentifiants(
 /** Destination après connexion : uniquement un chemin interne, jamais une URL externe. */
 export function destinationSure(depuis: string | undefined | null): string {
   if (!depuis || !depuis.startsWith("/") || depuis.startsWith("//") || depuis.startsWith("/\\")) {
-    return "/articles";
+    return PAGE_ACCUEIL;
   }
   return depuis;
 }
