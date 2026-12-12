@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BoutonDeconnexion } from "@/components/bouton-deconnexion";
+import { LienAlertes } from "@/components/lien-alertes";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,6 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 {lien.libelle}
               </Link>
             ))}
+            <Suspense>
+              <LienAlertes />
+            </Suspense>
             <Suspense>
               <BoutonDeconnexion />
             </Suspense>

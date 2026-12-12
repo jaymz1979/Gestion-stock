@@ -6,59 +6,15 @@ import { echec, succes, type Resultat } from "@/domain/resultat";
 import { coutMoyen, type Valorisation } from "@/domain/valorisation";
 import type { Db } from "@/server/db/client";
 import { estViolationUnicite } from "@/server/db/erreurs";
-import { article, lieu, mouvement, stock } from "@/server/db/schema";
+import { article, mouvement, stock } from "@/server/db/schema";
+import type { LigneArticle } from "../verrous";
 
-export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
-export type LigneArticle = typeof article.$inferSelect;
 export type LigneMouvement = typeof mouvement.$inferSelect;
-type LigneLieu = typeof lieu.$inferSelect;
 
 export const valorisationDe = (ligne: LigneArticle): Valorisation => ({
   quantiteTotale: new Decimal(ligne.quantiteTotale),
   valeurTotale: new Decimal(ligne.valeurTotale),
 });
-
-/**
- * Verrous (ADR-0002), toujours pris dans cet ordre par tous les cas d'usage pour éviter
- * les interblocages : 1) article FOR UPDATE, 2) lieu(x) FOR SHARE, 3) ligne(s) de stock.
- */
-export async function verrouillerArticle(
-  tx: Transaction,
-  articleId: string,
-): Promise<Resultat<LigneArticle>> {
-  const [cible] = await tx.select().from(article).where(eq(article.id, articleId)).for("update");
-  if (!cible) return echec("INTROUVABLE", "Article introuvable");
-  if (cible.archive) return echec("ARTICLE_ARCHIVE", "Cet article est archivé");
-  return succes(cible);
-}
-
-/** FOR SHARE : bloque une désactivation concurrente du lieu (RG-02 / RG-03). */
-export async function verrouillerLieuActif(
-  tx: Transaction,
-  lieuId: string,
-): Promise<Resultat<LigneLieu>> {
-  const [cible] = await tx.select().from(lieu).where(eq(lieu.id, lieuId)).for("share");
-  if (!cible) return echec("INTROUVABLE", "Lieu introuvable");
-  if (!cible.actif) return echec("LIEU_INACTIF", "Ce lieu est désactivé");
-  return succes(cible);
-}
-
-/**
- * Verrouille deux lieux actifs, toujours par identifiant croissant (ordre global fixe, pour
- * qu'aucun couple de transactions ne puisse s'attendre mutuellement), et les rend dans l'ordre demandé.
- */
-export async function verrouillerDeuxLieuxActifs(
-  tx: Transaction,
-  premierId: string,
-  secondId: string,
-): Promise<Resultat<[LigneLieu, LigneLieu]>> {
-  const [plusPetit, plusGrand] = [premierId, secondId].sort();
-  const a = await verrouillerLieuActif(tx, plusPetit);
-  if (!a.ok) return a;
-  const b = await verrouillerLieuActif(tx, plusGrand);
-  if (!b.ok) return b;
-  return succes(premierId === plusPetit ? [a.valeur, b.valeur] : [b.valeur, a.valeur]);
-}
 
 /** Résultat renvoyé au gérant, construit à partir de l'état après le mouvement. */
 export function resultat(params: {

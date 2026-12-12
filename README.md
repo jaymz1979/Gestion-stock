@@ -48,7 +48,8 @@ tests/                unit/ et integration/
 | US-07 Consultation du stock et tableau de bord | ✅ |
 | US-04 Sorties de stock | ✅ |
 | US-05 Transferts entre lieux | ✅ |
-| US-06, US-08, US-09 | À faire |
+| US-09 Seuils et alertes | ✅ |
+| US-06, US-08 (Should) | À faire |
 
 ## Déployer sur Vercel
 1. Importer le repo dans Vercel (preset Next.js).

@@ -1,16 +1,25 @@
 import Decimal from "decimal.js";
+import Link from "next/link";
 import { LIBELLES_CATEGORIE } from "@/domain/article";
 import type { SyntheseStock } from "@/domain/stock";
 import { ecartDeRepartition, formaterMontant, repartirAuCentime } from "@/domain/valorisation";
 import { mad } from "./format";
 
-/** RG-24 */
-export function TableauDeBord({ synthese }: { synthese: SyntheseStock }) {
+/** RG-24 / RG-32 */
+export function TableauDeBord({ synthese, alertes }: { synthese: SyntheseStock; alertes: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <div className="rounded border border-black/10 p-4 dark:border-white/15">
         <p className="text-sm opacity-70">Valeur totale du stock</p>
         <p className="mt-1 text-2xl font-semibold tabular-nums">{mad(synthese.valeurTotale)}</p>
+        <Link
+          href="/alertes"
+          className={`mt-3 inline-block text-sm hover:underline ${alertes > 0 ? "font-semibold text-red-600" : "opacity-70"}`}
+        >
+          {alertes === 0
+            ? "Aucun article en alerte"
+            : `${alertes} ${alertes > 1 ? "articles" : "article"} en alerte →`}
+        </Link>
       </div>
       <Repartition
         titre="Par lieu"

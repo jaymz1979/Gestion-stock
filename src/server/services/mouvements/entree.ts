@@ -12,11 +12,9 @@ import {
   executerIdempotent,
   resultat,
   valorisationDe,
-  verrouillerArticle,
-  verrouillerLieuActif,
   type LigneMouvement,
-  type Transaction,
 } from "./commun";
+import { verrouillerArticle, verrouillerLieuActif, type Transaction } from "../verrous";
 
 /** US-03 : enregistre une réception de marchandise dans un lieu (valorisée au prix d'achat). */
 export async function enregistrerEntree(

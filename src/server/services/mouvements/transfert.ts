@@ -11,14 +11,8 @@ import { valider } from "@/domain/validation";
 import { coutMoyen, stockInsuffisant } from "@/domain/valorisation";
 import type { Db } from "@/server/db/client";
 import { article, lieu, mouvement, stock } from "@/server/db/schema";
-import {
-  executerIdempotent,
-  valorisationDe,
-  verrouillerArticle,
-  verrouillerDeuxLieuxActifs,
-  type LigneMouvement,
-  type Transaction,
-} from "./commun";
+import { executerIdempotent, valorisationDe, type LigneMouvement } from "./commun";
+import { verrouillerArticle, verrouillerDeuxLieuxActifs, type Transaction } from "../verrous";
 
 /**
  * US-05 : déplace une quantité d'un lieu vers un autre.
