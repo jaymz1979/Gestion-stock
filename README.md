@@ -11,6 +11,7 @@ Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind CSS · Drizzle
 ## Démarrer en local
 ```bash
 cp .env.example .env
+npm run auth:generer -- "ton mot de passe"   # copier les 2 lignes affichées dans .env
 docker compose up -d        # PostgreSQL : bases "stock" et "stock_test"
 npm install
 npm run db:migrate          # applique les migrations du dossier drizzle/
@@ -42,4 +43,11 @@ tests/                unit/ et integration/
 |---|---|
 | US-01 Lieux | ✅ |
 | US-02 Articles | ✅ |
-| US-03 à US-10 | À faire |
+| US-10 Connexion | ✅ |
+| US-03 à US-09 | À faire |
+
+## Déployer sur Vercel
+1. Importer le repo dans Vercel (preset Next.js).
+2. **Storage → Neon** : crée la base et injecte `DATABASE_URL`.
+3. **Settings → Environment Variables** : `AUTH_IDENTIFIANT`, `AUTH_SECRET` et `AUTH_MOT_DE_PASSE_HASH_B64` (générés par `npm run auth:generer`).
+4. Redéployer. Le script `vercel-build` applique les migrations (`drizzle-kit migrate`) avant le build.
