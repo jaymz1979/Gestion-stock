@@ -103,16 +103,35 @@ export function coutMoyen(valorisation: Valorisation): Decimal {
     : valorisation.valeurTotale.dividedBy(valorisation.quantiteTotale);
 }
 
+/**
+ * Espace insécable U+00A0, entre groupes de milliers et avant l'unité (« 25 826,20 MAD »).
+ * Intl fr-FR emploie l'espace fine U+202F entre les milliers, mais nos polices (Source Sans 3,
+ * Bitter) n'en ont pas le glyphe : le navigateur le prendrait dans une police de secours.
+ * U+00A0 est présent dans les deux polices et, comme U+202F, interdit toute coupure de ligne.
+ */
+const ESPACE_INSECABLE = "\u00A0";
+
+/**
+ * Notation française d'un nombre écrit en notation décimale (« -1234.5 » → « -1 234,5 »).
+ * Groupement sur la chaîne, sans passer par `number` (aucune perte de précision).
+ */
+function enNotationFrancaise(nombre: string): string {
+  const [entier, decimales] = nombre.split(".");
+  const groupe = entier.replace(/\B(?=(\d{3})+$)/g, ESPACE_INSECABLE);
+  return decimales === undefined ? groupe : `${groupe},${decimales}`;
+}
+
 /** Affichage en dirhams : l'arrondi n'intervient qu'ici. */
 export const formaterMontant = (montant: Decimal) =>
-  `${montant.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2).replace(".", ",")} MAD`;
+  `${enNotationFrancaise(montant.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2))}${ESPACE_INSECABLE}MAD`;
 
+/** Quantité à 3 décimales au plus, zéros de fin retirés (« 1 250 », « 2,5 »). */
 export const formaterQuantite = (quantite: Decimal) =>
-  quantite.toDecimalPlaces(3).toString().replace(".", ",");
+  enNotationFrancaise(quantite.toDecimalPlaces(3).toFixed());
 
-/** Quantité suivie de son unité accordée, ex. « 20 pièces », « 1,5 mètre », « 3 kg ». */
+/** Quantité suivie de son unité accordée, ex. « 20 pièces », « 1,5 mètre », « 1 250 pièces ». */
 export const formaterQuantiteUnite = (quantite: Decimal, unite: Unite) =>
-  `${formaterQuantite(quantite)} ${libelleUnite(unite, quantite.gte(2))}`;
+  `${formaterQuantite(quantite)}${ESPACE_INSECABLE}${libelleUnite(unite, quantite.gte(2))}`;
 
 /**
  * Arrondit au centime une répartition de `total` (plus forts restes) : les parts affichées
