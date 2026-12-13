@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { Encart } from "@/components/ui/encart";
 import { exigerSession } from "@/server/auth/dal";
 import { getDb } from "@/server/db/client";
 import { listerArticlesSelectionnables } from "@/server/services/article-service";
@@ -23,10 +25,17 @@ export async function SaisieMouvement(props: {
   const lieuxMinimum = props.lieuxMinimum ?? 1;
   if (articles.length === 0 || lieux.length < lieuxMinimum) {
     return (
-      <p className="text-sm opacity-70">
-        Créez d&apos;abord au moins un article et{" "}
-        {lieuxMinimum > 1 ? `${lieuxMinimum} lieux actifs` : "un lieu actif"} pour {props.verbe}.
-      </p>
+      <Encart>
+        Créez d&apos;abord au moins un{" "}
+        <Link href="/articles" className="font-semibold text-primaire underline">
+          article
+        </Link>{" "}
+        et{" "}
+        <Link href="/lieux" className="font-semibold text-primaire underline">
+          {lieuxMinimum > 1 ? `${lieuxMinimum} lieux actifs` : "un lieu actif"}
+        </Link>{" "}
+        pour {props.verbe}.
+      </Encart>
     );
   }
   return props.formulaire({ articles, lieux, idempotencyKey: randomUUID() });

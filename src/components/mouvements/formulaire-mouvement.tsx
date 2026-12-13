@@ -1,7 +1,10 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { MessageFormulaire } from "@/components/message-formulaire";
+import { Bouton } from "@/components/ui/bouton";
+import { Champ, ChampListe, ChampTexte } from "@/components/ui/champ";
 import { LIBELLES_UNITE, type ArticleSelectionnable } from "@/domain/article";
 import type { Lieu } from "@/domain/lieu";
 import { COMMENTAIRE_MAX } from "@/domain/mouvement";
@@ -23,6 +26,8 @@ type Props = DonneesSaisie & {
   /** Champ(s) de lieu : un seul pour une entrée ou une sortie, deux pour un transfert. */
   champsLieu: { name: string; libelle: string }[];
   libelleBouton: string;
+  /** Icône décorative du bouton d'enregistrement. */
+  icone: LucideIcon;
   /** Champs propres au type de mouvement (prix d'achat, motif…), affichés après la quantité. */
   children?: ReactNode;
 };
@@ -37,11 +42,14 @@ export function FormulaireMouvement(props: Props) {
   });
 
   return (
-    <form ref={formulaire} onSubmit={envoyer} className="max-w-xl space-y-3">
+    <form
+      ref={formulaire}
+      onSubmit={envoyer}
+      className="max-w-2xl space-y-4 rounded-xl border border-trait bg-surface p-4 shadow-carte sm:p-6"
+    >
       <input type="hidden" name="idempotencyKey" value={props.idempotencyKey} />
-      <label className="block space-y-1 text-sm">
-        <span>Article</span>
-        <select name="articleId" required defaultValue="" className="champ w-full">
+      <Champ libelle="Article">
+        <ChampListe name="articleId" required defaultValue="">
           <option value="" disabled>
             Choisir un article
           </option>
@@ -50,43 +58,42 @@ export function FormulaireMouvement(props: Props) {
               {a.reference} — {a.designation} ({LIBELLES_UNITE[a.unite]})
             </option>
           ))}
-        </select>
-      </label>
-      {props.champsLieu.map((champ) => (
-        <label key={champ.name} className="block space-y-1 text-sm">
-          <span>{champ.libelle}</span>
-          <select name={champ.name} required defaultValue="" className="champ w-full">
-            <option value="" disabled>
-              Choisir un lieu
-            </option>
-            {props.lieux.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nom}
+        </ChampListe>
+      </Champ>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {props.champsLieu.map((champ) => (
+          <Champ key={champ.name} libelle={champ.libelle}>
+            <ChampListe name={champ.name} required defaultValue="">
+              <option value="" disabled>
+                Choisir un lieu
               </option>
-            ))}
-          </select>
-        </label>
-      ))}
-      <div className="flex flex-wrap gap-3">
-        <label className="block flex-1 space-y-1 text-sm">
-          <span>Quantité</span>
-          <input
+              {props.lieux.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nom}
+                </option>
+              ))}
+            </ChampListe>
+          </Champ>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Champ libelle="Quantité">
+          <ChampTexte
             name="quantite"
             required
             inputMode="decimal"
             placeholder="ex. 10 ou 2,5"
-            className="champ w-full"
+            className="tabular-nums"
           />
-        </label>
+        </Champ>
         {props.children}
       </div>
-      <label className="block space-y-1 text-sm">
-        <span>Commentaire (facultatif)</span>
-        <input name="commentaire" maxLength={COMMENTAIRE_MAX} className="champ w-full" />
-      </label>
-      <button className="bouton" disabled={enCours}>
+      <Champ libelle="Commentaire (facultatif)">
+        <ChampTexte name="commentaire" maxLength={COMMENTAIRE_MAX} />
+      </Champ>
+      <Bouton icone={props.icone} disabled={enCours} className="w-full sm:w-auto">
         {props.libelleBouton}
-      </button>
+      </Bouton>
       <MessageFormulaire etat={etat} />
     </form>
   );
