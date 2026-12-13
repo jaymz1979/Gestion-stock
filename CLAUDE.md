@@ -31,7 +31,7 @@ Toute PR qui touche : authentification, autorisation ou sessions ; cryptographie
 7. **Clôture de story** : l'**analyste-fonctionnel** recette les scénarios Gherkin sur l'application déployée et met à jour la spec (statut, journal des décisions) ; l'**architecte-solution** met à jour l'architecture, le statut des ADR touchés et, si besoin, `docs/stack.md`.
 
 ## Principes techniques
-- SOLID, DRY, KISS, YAGNI ; règle de dépendance `app → server/actions → server/services → domain` (détail dans `docs/stack.md`).
+- SOLID, DRY, KISS, YAGNI ; règle de dépendance (ADR-0005) : écriture `app → server/actions → server/services → domain`, lecture `app → server/lectures → server/services → domain` (détail et outil dans `docs/stack.md`).
 - Le domaine (`src/domain`) ne dépend ni de Next.js ni de Drizzle ; les services renvoient des types du domaine (mappers).
 - Toute Server Action est construite avec `actionProtegee()` (vérifié par `tests/unit/actions-securite.test.ts`).
 - Quantités et montants : `Decimal` / `string`, jamais `number`.
