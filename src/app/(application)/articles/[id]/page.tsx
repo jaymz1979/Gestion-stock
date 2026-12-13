@@ -10,9 +10,7 @@ import { EntetePage } from "@/components/ui/entete-page";
 import { Chargement } from "@/components/ui/texte";
 import { LIBELLES_CATEGORIE } from "@/domain/article";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { trouverArticle } from "@/server/services/article-service";
-import { lireSeuils } from "@/server/services/seuils-service";
+import { trouverArticle, lireSeuils } from "@/server/lectures";
 import { FormulaireModificationArticle } from "../formulaires";
 import { FormulaireSeuils } from "./seuils";
 
@@ -27,10 +25,9 @@ export default function PageArticle({ params }: PageProps<"/articles/[id]">) {
 async function EditionArticle({ params }: Pick<PageProps<"/articles/[id]">, "params">) {
   await exigerSession();
   const { id } = await params;
-  const db = getDb();
-  const article = await trouverArticle(db, id);
+  const article = await trouverArticle(id);
   if (!article) notFound();
-  const seuils = article.archive ? [] : await lireSeuils(db, article.id);
+  const seuils = article.archive ? [] : await lireSeuils(article.id);
 
   return (
     <div className="space-y-6">

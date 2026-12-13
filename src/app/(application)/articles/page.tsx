@@ -12,8 +12,7 @@ import { Tableau } from "@/components/ui/tableau";
 import { Chargement, TexteDoux } from "@/components/ui/texte";
 import { LIBELLES_CATEGORIE, LIBELLES_UNITE, type Article } from "@/domain/article";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { rechercherArticles } from "@/server/services/article-service";
+import { rechercherArticles } from "@/server/lectures";
 import { BoutonArchiver, FormulaireNouvelArticle } from "./formulaires";
 
 export default function PageArticles({ searchParams }: PageProps<"/articles">) {
@@ -39,7 +38,7 @@ async function Catalogue({ searchParams }: Pick<PageProps<"/articles">, "searchP
   const { q, archives } = await searchParams;
   const texte = typeof q === "string" ? q : "";
   const inclureArchives = archives === "1";
-  const articles = await rechercherArticles(getDb(), { texte, inclureArchives });
+  const articles = await rechercherArticles({ texte, inclureArchives });
 
   return (
     <section aria-labelledby="titre-catalogue" className="space-y-4">

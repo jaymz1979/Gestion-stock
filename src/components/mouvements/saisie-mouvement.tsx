@@ -3,9 +3,7 @@ import { LienTexte } from "@/components/ui/lien-texte";
 import type { ReactNode } from "react";
 import { Encart } from "@/components/ui/encart";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { listerArticlesSelectionnables } from "@/server/services/article-service";
-import { listerLieux } from "@/server/services/lieu-service";
+import { listerArticlesSelectionnables, listerLieux } from "@/server/lectures";
 import type { DonneesSaisie } from "./formulaire-mouvement";
 
 /**
@@ -19,8 +17,7 @@ export async function SaisieMouvement(props: {
   formulaire: (donnees: DonneesSaisie) => ReactNode;
 }) {
   await exigerSession();
-  const db = getDb();
-  const [articles, lieux] = await Promise.all([listerArticlesSelectionnables(db), listerLieux(db)]);
+  const [articles, lieux] = await Promise.all([listerArticlesSelectionnables(), listerLieux()]);
 
   const lieuxMinimum = props.lieuxMinimum ?? 1;
   if (articles.length === 0 || lieux.length < lieuxMinimum) {

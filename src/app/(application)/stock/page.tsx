@@ -4,10 +4,7 @@ import { EntetePage } from "@/components/ui/entete-page";
 import { Chargement } from "@/components/ui/texte";
 import { filtresStockSchema } from "@/domain/stock";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { listerLieux } from "@/server/services/lieu-service";
-import { listerAlertes } from "@/server/services/alertes-service";
-import { consulterStock, syntheseStock } from "@/server/services/stock-service";
+import { listerLieux, listerAlertes, consulterStock, syntheseStock } from "@/server/lectures";
 import { Filtres } from "./_composants/filtres";
 import { PaginationStock } from "./_composants/pagination";
 import { TableauDeBord } from "./_composants/tableau-de-bord";
@@ -40,13 +37,12 @@ async function Contenu({ searchParams }: Pick<PageProps<"/stock">, "searchParams
     page: brut.page,
     inclureArchives: brut.archives,
   });
-  const db = getDb();
   // La liste des alertes (et non leur seul nombre) permet de mettre en avant les premières.
   const [synthese, lieux, page, alertes] = await Promise.all([
-    syntheseStock(db),
-    listerLieux(db),
-    consulterStock(db, filtres),
-    listerAlertes(db),
+    syntheseStock(),
+    listerLieux(),
+    consulterStock(filtres),
+    listerAlertes(),
   ]);
   const filtresActifs = Boolean(
     filtres.texte || filtres.lieuId || filtres.categorie || filtres.inclureArchives,

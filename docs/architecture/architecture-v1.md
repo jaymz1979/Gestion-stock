@@ -176,20 +176,21 @@ sequenceDiagram
 
 ```
 src/
-  app/                    # routes Next.js (UI uniquement)
-    (auth)/login
-    (app)/stock, articles, lieux, mouvements, alertes, tableau-de-bord
-  domain/                 # règles pures, sans dépendance : calcul CMP, validations, erreurs
+  app/                    # routes Next.js (UI uniquement) : connexion, (application)/stock, articles, lieux,
+                          # entrees, sorties, transferts, historique, alertes
+  components/             # composants partagés ; ui/ = design system
+  domain/                 # règles pures (zod, decimal.js seulement) : CMP, validations, types, Resultat
   server/
-    services/             # orchestration et transactions (MouvementService, ArticleService…)
-    actions/              # Server Actions = adaptateurs fins (auth + Zod + appel service)
-    db.ts                 # client Prisma
-  lib/                    # utilitaires (decimal, format MAD)
-prisma/schema.prisma, migrations/
-tests/ unit/, integration/, e2e/
+    actions/              # Server Actions = adaptateurs fins via actionProtegee() (auth + Zod + getDb() + service)
+    lectures.ts           # lectures des pages : lie getDb() aux services de lecture (server-only, ADR-0005)
+    services/             # orchestration et transactions ; reçoivent db en paramètre (mouvements/ : un fichier par cas d'usage)
+    db/                   # client Drizzle (getDb), schéma, traduction des erreurs PostgreSQL
+    auth/                 # session (jose), DAL exigerSession()/lireSession(), routes
+  proxy.ts                # contrôle optimiste de session et renouvellement du cookie
+tests/ unit/, integration/
 ```
 
-Règle de dépendance : `app → server/actions → server/services → domain`. Le domaine n'importe rien de Next.js ni de Prisma.
+Règle de dépendance (ADR-0005) : écriture `app → server/actions → server/services → domain`, lecture `app → server/lectures → server/services → domain`. Seules les racines de composition (`server/actions`, `server/lectures.ts`) et les services importent `server/db` ; `app` et `components` n'importent ni `server/db` ni `server/services` ; le domaine n'importe rien d'autre que `zod` et `decimal.js`. Le tableau complet et l'outil qui la vérifie en CI (`tests/unit/regle-dependance.test.ts`) sont dans [`docs/stack.md`](../stack.md) (section « Couches et règle de dépendance »).
 
 ## 10. Points d'attention
 
@@ -220,3 +221,4 @@ Règle de dépendance : `app → server/actions → server/services → domain`.
 - **Valeur d'une sortie** : quantité × CMP, arrondie à 4 décimales (précision de stockage) et retirée telle quelle de la valeur de l'article ; la valeur est forcée à 0 quand le stock tombe à 0 (ADR-0002).
 - **Annulation (US-06)** : un mouvement inverse lié (`annule_mouvement_id`), jamais de suppression ; une stratégie d'inversion par type de mouvement. L'annulation d'une entrée est **exacte** et n'est autorisée que si aucune sortie non annulée de l'article n'a eu lieu depuis (ADR-0002, amendement du 13/12/2026).
 - **Historique** : filtre de période converti en bornes horodatées (index utilisé), journée à l'heure du Maroc.
+- **Lectures des pages, racine de composition (PR #17, [ADR-0005](../adr/0005-racine-de-composition-des-lectures.md))** : 8 fichiers de `src/app` et `src/components` importaient `server/db` pour passer `getDb()` aux services, contrairement à la règle de dépendance. `src/server/lectures.ts` (`server-only`) devient la racine de composition des lectures, symétrique de `actionProtegee()` pour les écritures : il lie `getDb()` aux services de lecture, qui gardent `db` en paramètre (testables avec la base d'intégration). La règle de dépendance passe d'une chaîne unique à deux chemins (écriture, lecture) et à un tableau d'imports interdits (§9, `docs/stack.md`), vérifié par `tests/unit/regle-dependance.test.ts` (extraction des imports par `ts.preProcessFile`). `app` et `components` n'importent ni `server/db` ni `server/services`.
