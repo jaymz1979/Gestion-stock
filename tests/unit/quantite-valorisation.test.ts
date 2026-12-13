@@ -94,7 +94,7 @@ describe("RG-10 / ADR-0002 valorisation au CMP", () => {
     for (let i = 0; i < 3; i++) v = appliquerEntree(v, d("1"), d("10.01"));
 
     expect(v.valeurTotale.toString()).toBe("30.03");
-    expect(formaterMontant(coutMoyen(v))).toBe("10,01 MAD");
+    expect(formaterMontant(coutMoyen(v))).toBe("10,01\u00A0MAD");
   });
 
   it("CMP nul sans stock", () => {
@@ -102,21 +102,65 @@ describe("RG-10 / ADR-0002 valorisation au CMP", () => {
   });
 
   it("formate pour l'affichage (arrondi uniquement ici)", () => {
-    expect(formaterMontant(d("55.555"))).toBe("55,56 MAD");
+    expect(formaterMontant(d("55.555"))).toBe("55,56\u00A0MAD");
     expect(formaterQuantite(d("2.500"))).toBe("2,5");
+  });
+});
+
+/** Espace insécable (U+00A0) : séparateur de milliers et avant l'unité. Écrit « _ » dans les attendus. */
+const insecables = (texte: string) => texte.replaceAll("_", "\u00A0");
+
+describe("séparateur de milliers (espace insécable U+00A0)", () => {
+  it.each([
+    ["0", "0,00_MAD"],
+    ["999.99", "999,99_MAD"],
+    ["999.995", "1_000,00_MAD"],
+    ["1000", "1_000,00_MAD"],
+    ["25826.2", "25_826,20_MAD"],
+    ["100000", "100_000,00_MAD"],
+    ["1234567.891", "1_234_567,89_MAD"],
+    ["-0.001", "0,00_MAD"],
+    ["-950", "-950,00_MAD"],
+    ["-1234.5", "-1_234,50_MAD"],
+    ["-1234567", "-1_234_567,00_MAD"],
+  ])("montant %s → %s", (montant, attendu) => {
+    expect(formaterMontant(d(montant))).toBe(insecables(attendu));
+  });
+
+  it.each([
+    ["0", "0"],
+    ["999", "999"],
+    ["1000", "1_000"],
+    ["1250", "1_250"],
+    ["1234567", "1_234_567"],
+    ["1234.567", "1_234,567"],
+    ["1234.5678", "1_234,568"],
+    ["0.125", "0,125"],
+    ["1000.500", "1_000,5"],
+    ["-1500", "-1_500"],
+    ["1e21", "1_000_000_000_000_000_000_000"],
+  ])("quantité %s → %s", (quantite, attendu) => {
+    expect(formaterQuantite(d(quantite))).toBe(insecables(attendu));
+  });
+
+  it("aucune espace ordinaire (pas de coupure de ligne entre chiffres ni avant l'unité)", () => {
+    expect(formaterMontant(d("1234567.89"))).not.toMatch(/ /);
+    expect(formaterQuantiteUnite(d("1250"), "PIECE")).not.toMatch(/ /);
   });
 });
 
 describe("affichage des quantités avec l'unité", () => {
   it.each([
-    ["1", "PIECE", "1 pièce"],
-    ["20", "PIECE", "20 pièces"],
-    ["1.5", "METRE", "1,5 mètre"],
-    ["2", "LOT", "2 lots"],
-    ["3", "KG", "3 kg"],
-    ["2.25", "LITRE", "2,25 litres"],
+    ["1", "PIECE", "1_pièce"],
+    ["20", "PIECE", "20_pièces"],
+    ["1.5", "METRE", "1,5_mètre"],
+    ["2", "LOT", "2_lots"],
+    ["3", "KG", "3_kg"],
+    ["2.25", "LITRE", "2,25_litres"],
+    ["1250", "PIECE", "1_250_pièces"],
+    ["1250.125", "METRE", "1_250,125_mètres"],
   ] as const)("%s %s → %s", (q, unite, attendu) => {
-    expect(formaterQuantiteUnite(d(q), unite)).toBe(attendu);
+    expect(formaterQuantiteUnite(d(q), unite)).toBe(insecables(attendu));
   });
 });
 
