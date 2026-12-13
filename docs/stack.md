@@ -67,6 +67,7 @@ Les **racines de composition** `server/actions` (via `actionProtegee()`) et `ser
 ## Exploitation
 - Variables par environnement (Production, Preview, Développement) dans Vercel ; branches de base Neon par preview, nettoyées par le workflow `nettoyage-branche-neon.yml`.
 - Erreurs d'exécution et journaux : Vercel ; sauvegardes : Neon.
+- Notifications de la chaîne (PR ouverte, revue, fusion, CI en échec) : workflow `notifications-telegram.yml` (modèle du kit `jaymz1979/agents-experts`, mode d'emploi dans son `docs/notifications-telegram.md`), secrets de dépôt `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`.
 
 ## Points de revue propres à la stack (tech lead)
 - Server Components par défaut, `"use client"` minimal et jamais sur un composant qui lit des données.
