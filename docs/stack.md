@@ -20,7 +20,7 @@
 ## Couches et règle de dépendance
 - `app → server/actions → server/services → domain` ; aucune page ni composant n'importe `server/db`.
 - Le domaine (`src/domain`) ne dépend ni de Next.js ni de Drizzle ; les services reçoivent `db` en paramètre et renvoient des types du domaine (mappers).
-- **Outil qui la vérifie** : à créer, sur le modèle de `tests/unit/actions-securite.test.ts` (test qui échoue si `src/app` ou `src/components` importe `server/db`). En attendant : contrôle par `grep` sur le diff et écart tracé en dette.
+- **Outil qui la vérifie** : `tests/unit/regle-dependance.test.ts` (échoue si un fichier de `src/app` ou `src/components` importe `server/db`, sous toute forme : alias `@/`, chemin relatif, import dynamique). Les pages et composants lisent via `src/server/lectures.ts` (`server-only`), qui lie `getDb()` aux services de lecture.
 
 ## Sécurité (mécanisme obligatoire)
 - Toute Server Action est construite avec `actionProtegee()`, vérifié par `tests/unit/actions-securite.test.ts`.
