@@ -123,11 +123,13 @@ function Filtres(props: {
   lieux: Lieu[];
 }) {
   const { filtres } = props;
+  // Ordinateur : deux lignes (dates + article, puis lieu + type + bouton) ; sur une seule ligne,
+  // les trois listes n'avaient plus la place d'afficher leur option sélectionnée.
   return (
     <form
       role="search"
       aria-label="Filtrer l'historique"
-      className="grid grid-cols-2 gap-3 rounded-xl border border-trait bg-surface p-3 shadow-carte lg:grid-cols-[repeat(2,minmax(0,10rem))_repeat(3,minmax(0,1fr))_auto] lg:items-end"
+      className="grid grid-cols-2 gap-3 rounded-xl border border-trait bg-surface p-3 shadow-carte lg:grid-cols-[repeat(2,minmax(0,10rem))_minmax(0,1fr)] lg:items-end"
     >
       <Champ libelle="Du">
         <ChampTexte type="date" name="du" defaultValue={filtres.du} />
@@ -165,7 +167,11 @@ function Filtres(props: {
           ))}
         </ChampListe>
       </Champ>
-      <Bouton variante="secondaire" icone={SlidersHorizontal} className="col-span-2 lg:col-span-1">
+      <Bouton
+        variante="secondaire"
+        icone={SlidersHorizontal}
+        className="col-span-2 lg:col-span-1 lg:justify-self-end"
+      >
         Filtrer
       </Bouton>
     </form>
