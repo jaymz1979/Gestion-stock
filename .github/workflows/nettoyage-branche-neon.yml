@@ -1,0 +1,61 @@
+# Supprime la branche Neon de prévisualisation (`preview/<branche git>`) créée par
+# l'intégration Vercel dès que la PR est fermée (fusionnée ou non).
+# Sans ce nettoyage, la limite de 10 branches du plan gratuit bloque les déploiements
+# de prévisualisation (« Resource provisioning failed »).
+#
+# Prérequis : secret de dépôt NEON_API_KEY (Neon → Account settings → API keys).
+
+name: Nettoyage de la branche Neon de prévisualisation
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: nettoyage-neon-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  supprimer-branche:
+    name: Supprimer la branche Neon de la PR
+    # Les PR venant d'un fork n'ont pas accès aux secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEON_API: https://console.neon.tech/api/v2
+      NEON_PROJECT_ID: morning-rain-56652810
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      # Nom de branche : donnée non fiable, passée par variable d'environnement
+      # (jamais interpolée dans le script) pour éviter toute injection.
+      BRANCHE_GIT: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Supprimer preview/<branche>
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${NEON_API_KEY}" ]; then
+            echo "::error::Secret NEON_API_KEY absent : ajoutez-le dans Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+          nom="preview/${BRANCHE_GIT}"
+          auth=(-H "Authorization: Bearer ${NEON_API_KEY}" -H "Accept: application/json")
+
+          id=$(curl -fsS --get "${auth[@]}" \
+                 --data-urlencode "search=${nom}" \
+                 "${NEON_API}/projects/${NEON_PROJECT_ID}/branches" \
+               | jq -r --arg nom "${nom}" \
+                   '.branches[] | select(.name == $nom and .default == false) | .id')
+
+          if [ -z "${id}" ]; then
+            echo "Aucune branche Neon « ${nom} » : rien à supprimer."
+            exit 0
+          fi
+
+          curl -fsS -X DELETE "${auth[@]}" \
+            "${NEON_API}/projects/${NEON_PROJECT_ID}/branches/${id}" > /dev/null
+          echo "Branche Neon « ${nom} » (${id}) supprimée."
