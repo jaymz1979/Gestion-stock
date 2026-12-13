@@ -4,12 +4,13 @@
 
 ## Chaîne d'agents (`.claude/agents/`)
 `analyste-fonctionnel` → `architecte-solution` → `developpeur` ⇄ `tech-lead`
+`expert-front` ⇄ `tech-lead` pour l'interface (design system, refonte, accessibilité). Même processus de livraison que le developpeur.
 
 ## Processus de livraison (obligatoire)
-1. Une branche par story ou correction : `feat/us-XX-…`, `fix/…`, `chore/…`. Jamais de commit direct sur `main`.
-2. Le **developpeur** implémente, vérifie (typecheck, lint, tests, build), puis ouvre une PR.
+1. Une branche par story ou correction : `feat/us-XX-…`, `feat/ui-…` (interface), `fix/…`, `chore/…`. Jamais de commit direct sur `main`.
+2. Le **developpeur** (ou l'**expert-front** pour l'interface) implémente, vérifie (typecheck, lint, tests, build), puis ouvre une PR.
 3. Le **tech-lead** revoit **chaque PR** et publie sa revue sur la PR.
-4. Verdict ❌ → retour au developpeur, qui corrige puis redemande une revue. **Boucle jusqu'à ✅ Approuvé.**
+4. Verdict ❌ → retour à l'auteur de la PR, qui corrige puis redemande une revue. **Boucle jusqu'à ✅ Approuvé.**
 5. Fusion dans `main` **uniquement** après ✅. La fusion déclenche le déploiement Vercel.
 
 ## Principes techniques
