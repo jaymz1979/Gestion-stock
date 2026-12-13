@@ -50,7 +50,7 @@ tests/                unit/ et integration/
 | US-05 Transferts entre lieux | ✅ |
 | US-09 Seuils et alertes | ✅ |
 | US-08 Historique des mouvements | ✅ |
-| US-06 Annulation (Should) | À faire |
+| US-06 Annulation d'un mouvement | ✅ |
 
 ## Déployer sur Vercel
 1. Importer le repo dans Vercel (preset Next.js).

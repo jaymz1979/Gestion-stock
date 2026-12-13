@@ -31,6 +31,8 @@ export const filtresHistoriqueSchema = z
     articleId: identifiant("Article invalide").optional().catch(undefined),
     lieuId: identifiant("Lieu invalide").optional().catch(undefined),
     type: z.enum(TYPES_MOUVEMENT).optional().catch(undefined),
+    /** Traçabilité (US-06) : un mouvement et son annulation, indépendamment des autres filtres. */
+    mouvementId: identifiant("Mouvement invalide").optional().catch(undefined),
     page: z.coerce.number().int().min(1).max(10_000).default(1).catch(1),
   })
   .transform((f) => (f.du && f.au && f.du > f.au ? { ...f, du: f.au, au: f.du } : f));

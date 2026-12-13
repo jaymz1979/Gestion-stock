@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Pagination, urlAvecPage } from "@/components/pagination";
 import type { ArticleSelectionnable } from "@/domain/article";
@@ -18,6 +20,7 @@ import { getDb } from "@/server/db/client";
 import { listerArticlesSelectionnables } from "@/server/services/article-service";
 import { consulterHistorique } from "@/server/services/historique-service";
 import { listerLieux } from "@/server/services/lieu-service";
+import { BoutonAnnuler } from "./bouton-annuler";
 
 /** US-08 */
 export default function PageHistorique({ searchParams }: PageProps<"/historique">) {
@@ -40,6 +43,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/historique">, "searchP
     articleId: brut.article,
     lieuId: brut.lieu,
     type: brut.type,
+    mouvementId: brut.mouvement,
     page: brut.page,
   });
   const db = getDb();
@@ -51,7 +55,24 @@ async function Contenu({ searchParams }: Pick<PageProps<"/historique">, "searchP
 
   return (
     <>
-      <Filtres filtres={filtres} articles={articles} lieux={lieux} />
+      {filtres.mouvementId && brut.annule === "1" && (
+        <p
+          role="status"
+          className="rounded bg-green-700/10 p-3 text-sm text-green-800 dark:text-green-300"
+        >
+          Annulation enregistrée : le stock a été corrigé par le mouvement inverse ci-dessous.
+        </p>
+      )}
+      {filtres.mouvementId ? (
+        <p className="text-sm">
+          Mouvement et son annulation ·{" "}
+          <Link href="/historique" className="underline">
+            Tout l&apos;historique
+          </Link>
+        </p>
+      ) : (
+        <Filtres filtres={filtres} articles={articles} lieux={lieux} />
+      )}
       {page.lignes.length === 0 ? (
         <p className="text-sm opacity-70">Aucun mouvement.</p>
       ) : (
@@ -75,6 +96,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/historique">, "searchP
               article: filtres.articleId,
               lieu: filtres.lieuId,
               type: filtres.type,
+              mouvement: filtres.mouvementId,
             },
             numero,
           )
@@ -178,15 +200,27 @@ function Mouvement({ ligne }: { ligne: LigneHistorique }) {
         </span>
       </div>
       {ligne.commentaire && <p className="mt-1 italic opacity-80">« {ligne.commentaire} »</p>}
+      {/* Liens de traçabilité : vue dédiée, indépendante des filtres et de la pagination */}
       {ligne.annulePar && (
-        <a href={`#m-${ligne.annulePar}`} className="mt-1 inline-block text-xs underline">
+        <Link
+          href={`/historique?mouvement=${ligne.id}`}
+          className="mt-1 inline-block text-xs underline"
+        >
           Voir l&apos;annulation
-        </a>
+        </Link>
       )}
       {ligne.annuleMouvementId && (
-        <a href={`#m-${ligne.annuleMouvementId}`} className="mt-1 inline-block text-xs underline">
+        <Link
+          href={`/historique?mouvement=${ligne.annuleMouvementId}`}
+          className="mt-1 inline-block text-xs underline"
+        >
           Voir le mouvement annulé
-        </a>
+        </Link>
+      )}
+      {ligne.statut === "ACTIF" && ligne.type !== "ANNULATION" && (
+        <div className="mt-2">
+          <BoutonAnnuler mouvementId={ligne.id} idempotencyKey={randomUUID()} />
+        </div>
       )}
     </li>
   );
