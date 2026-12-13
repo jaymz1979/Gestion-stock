@@ -6,8 +6,12 @@ import { CATEGORIES, LIBELLES_CATEGORIE } from "@/domain/article";
 import type { Lieu } from "@/domain/lieu";
 import { LIBELLES_TRI, TRIS_STOCK, type FiltresStock } from "@/domain/stock";
 
-/** Téléphone : une liste par ligne ; au-delà, les listes se partagent la largeur. */
-const LARGEUR_LISTE = "w-full sm:w-auto sm:flex-[1_1_9rem]";
+/**
+ * Téléphone : une liste par ligne. Au-delà, chaque liste part de sa largeur naturelle (celle de
+ * sa plus longue option) sans jamais rétrécir en dessous : la barre passe à la ligne plutôt que
+ * de tronquer un libellé ; `max-w-full` borne un nom de lieu très long à la largeur de la barre.
+ */
+const LARGEUR_LISTE = "w-full sm:w-auto sm:max-w-full sm:flex-[1_0_auto]";
 
 /** RG-25 / RG-26 : formulaire GET, l'état des filtres vit dans l'URL (partageable). */
 export function Filtres({ filtres, lieux }: { filtres: FiltresStock; lieux: Lieu[] }) {
