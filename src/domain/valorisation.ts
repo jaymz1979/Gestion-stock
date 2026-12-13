@@ -56,6 +56,44 @@ export function appliquerSortie(
   };
 }
 
+/**
+ * US-06 / RG-21 (ADR-0002) : annule une entrée en retirant `quantite × prix d'achat d'origine`.
+ * Exact si l'entrée n'a pas été consommée. Sinon, c'est une approximation acceptée, **bornée** :
+ * on ne retire jamais plus que la valeur présente (pas de valeur négative), et la valeur tombe
+ * à zéro avec la quantité.
+ */
+export function annulerEntree(
+  actuelle: Valorisation,
+  quantite: Decimal,
+  prixOrigine: Decimal,
+): { apres: Valorisation; valeurRetiree: Decimal } {
+  if (quantite.gt(actuelle.quantiteTotale)) {
+    throw new RangeError(
+      `Annulation impossible : ${quantite.toString()} à retirer pour ${actuelle.quantiteTotale.toString()} en stock`,
+    );
+  }
+  const quantiteTotale = actuelle.quantiteTotale.minus(quantite);
+  const valeurRetiree = quantiteTotale.isZero()
+    ? actuelle.valeurTotale
+    : Decimal.min(quantite.times(prixOrigine), actuelle.valeurTotale);
+  return {
+    apres: { quantiteTotale, valeurTotale: actuelle.valeurTotale.minus(valeurRetiree) },
+    valeurRetiree,
+  };
+}
+
+/** US-06 (ADR-0002) : annule une sortie en restituant la quantité et la valeur enregistrées sur la sortie. */
+export function annulerSortie(
+  actuelle: Valorisation,
+  quantite: Decimal,
+  valeurSortie: Decimal,
+): Valorisation {
+  return {
+    quantiteTotale: actuelle.quantiteTotale.plus(quantite),
+    valeurTotale: actuelle.valeurTotale.plus(valeurSortie),
+  };
+}
+
 /** CMP exact (non arrondi) ; nul s'il n'y a pas de stock. */
 export function coutMoyen(valorisation: Valorisation): Decimal {
   return valorisation.quantiteTotale.isZero()

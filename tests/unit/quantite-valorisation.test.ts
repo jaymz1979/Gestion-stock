@@ -2,6 +2,8 @@ import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import { lireDecimal, validerPrixUnitaire, validerQuantite } from "@/domain/quantite";
 import {
+  annulerEntree,
+  annulerSortie,
   appliquerEntree,
   appliquerSortie,
   coutMoyen,
@@ -196,5 +198,39 @@ describe("RG-13 sortie valorisée au CMP", () => {
 
     expect(sorti.toString()).toBe("100");
     expect(v.valeurTotale.toString()).toBe("0");
+  });
+});
+
+describe("US-06 valorisation des annulations (ADR-0002)", () => {
+  const v = (q: string, val: string) => ({ quantiteTotale: d(q), valeurTotale: d(val) });
+
+  it("annulation d'une entrée non consommée : retour exact à l'état d'avant (RG-21)", () => {
+    // 10 à 50 puis 10 à 60 → 20 pour 1100 ; annuler la 2e entrée → 10 pour 500, CMP 50
+    const { apres, valeurRetiree } = annulerEntree(v("20", "1100"), d("10"), d("60"));
+
+    expect(apres).toEqual(v("10", "500"));
+    expect(valeurRetiree.toString()).toBe("600");
+  });
+
+  it("annulation de la seule entrée : quantité et valeur à zéro", () => {
+    expect(annulerEntree(v("10", "500"), d("10"), d("50")).apres).toEqual(v("0", "0"));
+  });
+
+  it("approximation bornée : jamais de valeur négative après des sorties à un CMP plus bas", () => {
+    // 10 à 10 + 10 à 30 (CMP 20), sortie de 10 (−200) → 10 pour 200 ; retirer 10 × 30 = 300 > 200
+    const { apres, valeurRetiree } = annulerEntree(v("10", "200"), d("5"), d("30"));
+
+    expect(valeurRetiree.toString()).toBe("150");
+    expect(apres).toEqual(v("5", "50"));
+    expect(apres.valeurTotale.gte(0)).toBe(true);
+  });
+
+  it("refuse d'annuler plus que le stock total (précondition)", () => {
+    expect(() => annulerEntree(v("2", "100"), d("3"), d("50"))).toThrow(RangeError);
+  });
+
+  it("annulation d'une sortie : la valeur enregistrée sur la sortie est restituée, CMP rétabli", () => {
+    // 20 pour 1100 (CMP 55), sortie de 3 (−165) → 17 pour 935 ; annulation → 20 pour 1100
+    expect(annulerSortie(v("17", "935"), d("3"), d("165"))).toEqual(v("20", "1100"));
   });
 });

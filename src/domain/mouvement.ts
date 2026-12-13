@@ -55,6 +55,24 @@ export const transfertSchema = z
   });
 export type SaisieTransfert = z.infer<typeof transfertSchema>;
 
+/** US-06 : annulation d'un mouvement (le mouvement inverse est calculé par le serveur). */
+export const annulationSchema = z.object({
+  mouvementId: identifiant("Mouvement introuvable"),
+  idempotencyKey: identifiant("Formulaire invalide, rechargez la page"),
+});
+export type SaisieAnnulation = z.infer<typeof annulationSchema>;
+
+/** Résultat d'une annulation. */
+export type AnnulationEnregistree = {
+  annulationId: string;
+  typeAnnule: "ENTREE" | "SORTIE" | "TRANSFERT";
+  reference: string;
+  unite: Unite;
+  quantite: string;
+  quantiteTotale: string;
+  coutMoyen: string;
+};
+
 /** Résultat d'un transfert : le stock des deux lieux après le déplacement. */
 export type TransfertEnregistre = {
   mouvementId: string;

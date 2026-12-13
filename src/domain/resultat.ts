@@ -10,7 +10,9 @@ export type CodeErreur =
   | "CONFLIT_VERSION"
   | "LIEU_INACTIF"
   | "CONFLIT_IDEMPOTENCE"
-  | "STOCK_INSUFFISANT";
+  | "STOCK_INSUFFISANT"
+  | "DEJA_ANNULE"
+  | "ANNULATION_IMPOSSIBLE";
 
 export type ErreurMetier = { code: CodeErreur; message: string };
 

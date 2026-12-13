@@ -1,8 +1,10 @@
 "use server";
 
 import Decimal from "decimal.js";
+import { redirect } from "next/navigation";
 import type { MouvementEnregistre } from "@/domain/mouvement";
 import { formaterMontant, formaterQuantiteUnite } from "@/domain/valorisation";
+import { annulerMouvement } from "@/server/services/mouvements/annulation";
 import { enregistrerEntree } from "@/server/services/mouvements/entree";
 import { enregistrerSortie } from "@/server/services/mouvements/sortie";
 import { enregistrerTransfert } from "@/server/services/mouvements/transfert";
@@ -64,4 +66,24 @@ export const enregistrerTransfertAction = actionProtegee({
     );
   },
   revalider: "/transferts",
+});
+
+/**
+ * Après une annulation, le mouvement n'est plus annulable : la carte (et son bouton) change.
+ * On redirige donc vers la vue de traçabilité (mouvement + annulation), qui confirme l'opération.
+ */
+export const annulerMouvementAction = actionProtegee({
+  nom: "annuler_mouvement",
+  executer: async (db, formData) => {
+    const mouvementId = champ(formData, "mouvementId");
+    const resultat = await annulerMouvement(db, {
+      mouvementId,
+      idempotencyKey: champ(formData, "idempotencyKey"),
+    });
+    if (resultat.ok) redirect(`/historique?mouvement=${mouvementId}&annule=1`);
+    return resultat;
+  },
+  // Jamais affiché : un succès redirige vers la vue de traçabilité, qui porte la confirmation.
+  messageSucces: "Annulation enregistrée",
+  revalider: "/historique",
 });
