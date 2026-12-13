@@ -138,10 +138,13 @@ export async function rechercherArticles(
 }
 
 /**
- * Articles proposés à la saisie d'un mouvement : tous les articles actifs, sans limite
+ * Articles proposés à la saisie d'un mouvement (ou au filtre de l'historique, archivés compris) : sans limite
  * (contrairement à la recherche du catalogue), avec les seuls champs utiles.
  */
-export async function listerArticlesSelectionnables(db: Db): Promise<ArticleSelectionnable[]> {
+export async function listerArticlesSelectionnables(
+  db: Db,
+  options: { inclureArchives?: boolean } = {},
+): Promise<ArticleSelectionnable[]> {
   return db
     .select({
       id: article.id,
@@ -150,6 +153,6 @@ export async function listerArticlesSelectionnables(db: Db): Promise<ArticleSele
       unite: article.unite,
     })
     .from(article)
-    .where(eq(article.archive, false))
+    .where(options.inclureArchives ? undefined : eq(article.archive, false))
     .orderBy(asc(article.reference));
 }
