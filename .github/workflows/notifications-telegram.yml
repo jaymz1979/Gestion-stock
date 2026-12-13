@@ -15,6 +15,10 @@
 # Prérequis : secrets de dépôt TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID.
 # Sans eux, le job se termine sans erreur et n'envoie rien.
 #
+# Données envoyées à Telegram (service tiers) : nom du dépôt, numéro et titre de la PR,
+# branche, logins GitHub, verdict de revue et liens. Sur un dépôt d'entreprise ou de
+# client, obtenir l'accord de la sécurité de l'organisation avant d'installer ce fichier.
+#
 # Sécurité : aucune action tierce, jeton GitHub sans permission, données de
 # l'événement lues dans le fichier d'événement (jamais interpolées dans le script),
 # texte échappé pour le mode HTML de Telegram, jeton du bot jamais passé en argument
@@ -108,7 +112,7 @@ jobs:
                 "Auteur : \($pr.user.login) · revue par \(.review.user.login)")
 
           elif $evt == "issue_comment" then
-            (.comment.body | split("\n")[0] | ltrimstr("## ") | split(" : ")[0] | split(":")[0]) as $titre
+            (.comment.body | gsub("\r"; "") | split("\n")[0] | ltrimstr("## ") | split(" : ")[0] | split(":")[0]) as $titre
             | message("\($titre) : \(.comment.body | verdict)"; lien(.comment.html_url; "#\(.issue.number) \(.issue.title)");
                 "Auteur : \(.issue.user.login) · publiée par \(.comment.user.login)")
 
