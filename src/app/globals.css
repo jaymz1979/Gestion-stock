@@ -1,36 +1,121 @@
 @import "tailwindcss";
 
+/*
+ * Design system « atelier » : bois (miel, noyer), vert jardin, papier kraft.
+ * Valeurs brutes ici (clair puis sombre), exposées à Tailwind par un seul `@theme inline`.
+ * Contrastes vérifiés par `node scripts/contrastes.mjs` (WCAG 2.2 AA).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  color-scheme: light;
+  --fond: #f5efe3; /* papier kraft clair */
+  --surface: #fffbf4; /* cartes, champs */
+  --surface-creuse: #ede3d0; /* en-têtes de tableau, survols */
+  --texte: #2a1f16;
+  --texte-doux: #66533e;
+  --bordure: #8c7658; /* bordures de composants (≥ 3:1) */
+  --trait: #e2d5bd; /* séparateurs décoratifs */
+  --primaire: #2f5d3a; /* vert jardin */
+  --primaire-survol: #244a2d;
+  --sur-primaire: #fffbf4;
+  --miel: #a86c1c; /* miel foncé : barres, pastilles */
+  --miel-texte: #85540f;
+  --miel-fond: #f6e6c6;
+  --noyer: #3b2a1d; /* navigation latérale */
+  --sur-noyer: #f5ead8;
+  --sur-noyer-doux: #d2bfa3;
+  --noyer-actif: #574131;
+  --danger: #a3361f;
+  --danger-fond: #f7e0d6;
+  --succes: #2f6a3a;
+  --succes-fond: #e2edda;
+  --focus: #b0561a;
+  --focus-inverse: #f0b45a; /* focus sur la navigation en noyer */
+  --ombre: 43 31 22;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --fond: #1b1510; /* brun très foncé, chaud */
+    --surface: #251d16;
+    --surface-creuse: #30261d;
+    --texte: #f2e8d8;
+    --texte-doux: #c2b097;
+    --bordure: #8a755d;
+    --trait: #3b2f24;
+    --primaire: #8fbd88; /* sauge */
+    --primaire-survol: #a6cc9f;
+    --sur-primaire: #15210f;
+    --miel: #d9a24e;
+    --miel-texte: #e8bb6c;
+    --miel-fond: #3d2e17;
+    --noyer: #140f0b;
+    --sur-noyer: #f2e8d8;
+    --sur-noyer-doux: #c2b097;
+    --noyer-actif: #33281e;
+    --danger: #f2957f;
+    --danger-fond: #3d1e16;
+    --succes: #9fcb97;
+    --succes-fond: #1f2e1c;
+    --focus: #f0b45a;
+    --focus-inverse: #f0b45a;
+    --ombre: 0 0 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, sans-serif;
+@theme inline {
+  /* Palette du projet uniquement : les couleurs par défaut de Tailwind sont retirées. */
+  --color-*: initial;
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-creuse: var(--surface-creuse);
+  --color-texte: var(--texte);
+  --color-texte-doux: var(--texte-doux);
+  --color-bordure: var(--bordure);
+  --color-trait: var(--trait);
+  --color-primaire: var(--primaire);
+  --color-primaire-survol: var(--primaire-survol);
+  --color-sur-primaire: var(--sur-primaire);
+  --color-miel: var(--miel);
+  --color-miel-texte: var(--miel-texte);
+  --color-miel-fond: var(--miel-fond);
+  --color-noyer: var(--noyer);
+  --color-sur-noyer: var(--sur-noyer);
+  --color-sur-noyer-doux: var(--sur-noyer-doux);
+  --color-noyer-actif: var(--noyer-actif);
+  --color-danger: var(--danger);
+  --color-danger-fond: var(--danger-fond);
+  --color-succes: var(--succes);
+  --color-succes-fond: var(--succes-fond);
+  --color-focus: var(--focus);
+  --color-focus-inverse: var(--focus-inverse);
+
+  --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+  --font-titre: var(--police-titre), ui-serif, Georgia, serif;
+
+  --shadow-carte: 0 1px 2px rgb(var(--ombre) / 0.08), 0 2px 8px rgb(var(--ombre) / 0.06);
+  --shadow-flottant: 0 -2px 12px rgb(var(--ombre) / 0.12);
 }
 
-@layer components {
-  .champ {
-    @apply rounded border border-black/20 bg-transparent px-2 py-1.5 text-sm dark:border-white/25;
+@layer base {
+  body {
+    background-color: var(--fond);
+    color: var(--texte);
+    font-family: var(--font-sans);
   }
-  .bouton {
-    @apply rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50;
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
-  .bouton-secondaire {
-    @apply rounded border border-black/20 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-white/25;
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
