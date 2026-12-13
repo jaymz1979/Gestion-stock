@@ -4,6 +4,7 @@
 
 ## Chaîne d'agents (`.claude/agents/`)
 `analyste-fonctionnel` → `architecte-solution` → `developpeur` ⇄ `tech-lead`
+`expert-front` ⇄ `tech-lead` pour l'interface (design system, refonte, accessibilité). Même processus de livraison que le developpeur.
 
 ## Processus de livraison (obligatoire)
 1. Une branche par story ou correction : `feat/us-XX-…`, `fix/…`, `chore/…`. Jamais de commit direct sur `main`.
