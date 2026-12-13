@@ -234,6 +234,21 @@ describe("US-07 Tableau de bord (RG-24)", () => {
     expect(s.parLieu.map((l) => [l.nom, l.valeur])).toEqual([["Atelier", "0"]]);
   });
 
+  it("compte les articles actifs, archivés exclus, quels que soient les filtres de la vue", async () => {
+    await unArticleDe("MAR", "OUTILLAGE");
+    await unArticleDe("CAB", "QUINCAILLERIE", "METRE");
+    const ancien = await unArticleDe("OLD", "OUTILLAGE");
+    await archiverArticle(db, ancien.id);
+
+    const s = await syntheseStock(db);
+
+    expect(s.nombreArticles).toBe(2);
+  });
+
+  it("compte zéro article sur une base vide", async () => {
+    expect((await syntheseStock(db)).nombreArticles).toBe(0);
+  });
+
   it("reste exact avec des CMP non ronds (pas d'écart à l'affichage)", async () => {
     const lieu1 = await unLieu(db, "L1");
     const lieu2 = await unLieu(db, "L2");

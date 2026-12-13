@@ -64,6 +64,8 @@ export type PageStock = {
 /** RG-24 : synthèse du tableau de bord. */
 export type SyntheseStock = {
   valeurTotale: string;
+  /** Articles actifs (non archivés), indépendamment des filtres de la vue Stock. */
+  nombreArticles: number;
   parLieu: { lieuId: string; nom: string; valeur: string }[];
   parCategorie: { categorie: Categorie; valeur: string }[];
 };

@@ -16,9 +16,15 @@ const EN_ALERTE = and(
   eq(lieu.actif, true),
 );
 
-/** RG-31 : liste « À réapprovisionner », triée par lieu puis par référence. */
-export async function listerAlertes(db: Db): Promise<Alerte[]> {
-  const lignes = await db
+/**
+ * RG-31 : liste « À réapprovisionner », triée par lieu puis par référence.
+ * `limite` borne la lecture (aperçu du tableau de bord) ; le total reste donné par `compterAlertes`.
+ */
+export async function listerAlertes(
+  db: Db,
+  { limite }: { limite?: number } = {},
+): Promise<Alerte[]> {
+  const requete = db
     .select({
       articleId: article.id,
       reference: article.reference,
@@ -33,7 +39,9 @@ export async function listerAlertes(db: Db): Promise<Alerte[]> {
     .innerJoin(article, eq(article.id, stock.articleId))
     .innerJoin(lieu, eq(lieu.id, stock.lieuId))
     .where(EN_ALERTE)
-    .orderBy(asc(lieu.nom), asc(article.reference));
+    .orderBy(asc(lieu.nom), asc(article.reference))
+    .$dynamic();
+  const lignes = await (limite === undefined ? requete : requete.limit(limite));
 
   return lignes.map((l) => {
     const quantite = new Decimal(l.stock);

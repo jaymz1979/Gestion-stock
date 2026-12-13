@@ -4,10 +4,16 @@ import { EntetePage } from "@/components/ui/entete-page";
 import { Chargement } from "@/components/ui/texte";
 import { filtresStockSchema } from "@/domain/stock";
 import { exigerSession } from "@/server/auth/dal";
-import { listerLieux, listerAlertes, consulterStock, syntheseStock } from "@/server/lectures";
+import {
+  compterAlertes,
+  consulterStock,
+  listerAlertes,
+  listerLieux,
+  syntheseStock,
+} from "@/server/lectures";
 import { Filtres } from "./_composants/filtres";
 import { PaginationStock } from "./_composants/pagination";
-import { TableauDeBord } from "./_composants/tableau-de-bord";
+import { ALERTES_EN_APERCU, TableauDeBord } from "./_composants/tableau-de-bord";
 import { VueStock } from "./_composants/vue-stock";
 
 /** US-07 : orchestration seulement (filtres lus depuis l'URL, appels des services de lecture). */
@@ -37,23 +43,20 @@ async function Contenu({ searchParams }: Pick<PageProps<"/stock">, "searchParams
     page: brut.page,
     inclureArchives: brut.archives,
   });
-  // La liste des alertes (et non leur seul nombre) permet de mettre en avant les premières.
-  const [synthese, lieux, page, alertes] = await Promise.all([
+  // Seules les premières alertes sont lues ; leur total vient du compteur (lien « voir tout »).
+  const [synthese, lieux, page, apercuAlertes, nombreAlertes] = await Promise.all([
     syntheseStock(),
     listerLieux(),
     consulterStock(filtres),
-    listerAlertes(),
+    listerAlertes({ limite: ALERTES_EN_APERCU }),
+    compterAlertes(),
   ]);
-  const filtresActifs = Boolean(
-    filtres.texte || filtres.lieuId || filtres.categorie || filtres.inclureArchives,
-  );
 
   return (
     <>
       <TableauDeBord
         synthese={synthese}
-        alertes={alertes}
-        articles={{ nombre: page.total, filtres: filtresActifs }}
+        alertes={{ apercu: apercuAlertes, total: nombreAlertes }}
       />
       <section aria-labelledby="titre-inventaire" className="space-y-4 pt-2">
         <h2 id="titre-inventaire" className="font-titre text-xl font-bold">
