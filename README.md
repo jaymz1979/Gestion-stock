@@ -57,3 +57,4 @@ tests/                unit/ et integration/
 2. **Storage → Neon** : crée la base et injecte `DATABASE_URL`.
 3. **Settings → Environment Variables** : `AUTH_IDENTIFIANT`, `AUTH_SECRET` et `AUTH_MOT_DE_PASSE_HASH_B64` (générés par `npm run auth:generer`).
 4. Redéployer. Le script `vercel-build` applique les migrations (`drizzle-kit migrate`) avant le build.
+5. **GitHub → Settings → Secrets and variables → Actions** : ajouter `NEON_API_KEY`. Le workflow `nettoyage-branche-neon.yml` supprime la branche Neon `preview/<branche>` à la fermeture de chaque PR ; sans lui, la limite de 10 branches du plan gratuit bloque les prévisualisations.
