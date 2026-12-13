@@ -17,7 +17,9 @@ Outil du poste (Playwright Python + Chromium), pas une dépendance du projet.
 4. chaque écran à 360, 390 et 1280 px, en clair et en sombre : capture pleine page dans
    --sortie (défaut /tmp/captures) et contrôle `scrollWidth <= clientWidth` à 360 px ;
    plus, sur téléphone, la vue écran du tableau de bord et le menu « Plus » ouvert ;
-5. arrêt du serveur. Code de sortie 1 si un écran déborde ou si une page renvoie une erreur.
+   à 360 px, chaque lien, bouton et champ visible doit mesurer au moins 44 px de haut ;
+5. arrêt du serveur. Code de sortie 1 si un écran déborde, si une cible fait moins de 44 px
+   ou si une page renvoie une erreur.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ ECRANS = {
     "transferts": "/transferts",
     "historique": "/historique",
     "alertes": "/alertes",
+    "plus": "/plus",
 }
 
 LIEUX_DEMO = ["Magasin", "Dépôt Nord", "Réserve jardin"]
@@ -62,15 +65,18 @@ ARTICLES_DEMO = [
     ("PER-18V", "Perceuse visseuse 18 V", "Outillage", "pièce", [("Magasin", "5", "899")]),
     ("CBL-PVC", "Câble gainé 3×1,5", "Quincaillerie", "mètre", [("Dépôt Nord", "120,5", "6,80")]),
 ]
-# Seuil puis sortie qui fait passer le stock sous le seuil : une alerte.
-SEUIL_DEMO = ("PER-18V", "Magasin", "3")
-SORTIE_DEMO = ("PER-18V", "Magasin", "3", "Vente")
+# Sortie de démonstration, puis seuil égal au stock courant : l'alerte existe à chaque exécution.
+ARTICLE_ALERTE, LIEU_ALERTE = "PER-18V", "Magasin"
+SORTIE_DEMO = (ARTICLE_ALERTE, LIEU_ALERTE, "3", "Vente")
+HAUTEUR_CIBLE_MIN = 44
 
 
 def generer_auth(mot_de_passe: str) -> dict[str, str]:
+    # Mot de passe transmis par l'environnement (jamais en argument : il serait visible dans `ps`).
     sortie = subprocess.run(
-        ["node", "scripts/generer-auth.mjs", mot_de_passe],
+        ["node", "scripts/generer-auth.mjs"],
         cwd=RACINE, check=True, capture_output=True, text=True,
+        env={**os.environ, "AUTH_MOT_DE_PASSE_A_HACHER": mot_de_passe},
     ).stdout
     variables = dict(re.findall(r"^(AUTH_[A-Z_0-9]+)=(.*)$", sortie, re.M))
     if set(variables) != {"AUTH_SECRET", "AUTH_MOT_DE_PASSE_HASH_B64"}:
@@ -124,7 +130,21 @@ def envoyer(page: Page, bouton: str) -> None:
     page.wait_for_timeout(700)
 
 
+def donnees_demo_presentes(page: Page) -> bool:
+    page.goto(f"{URL}/articles?q={ARTICLE_ALERTE}")
+    return page.get_by_text(ARTICLE_ALERTE, exact=True).count() > 0
+
+
 def creer_donnees_demo(page: Page) -> None:
+    """Idempotent : les mouvements ne sont créés qu'une fois ; le seuil d'alerte est recalé à chaque fois."""
+    if donnees_demo_presentes(page):
+        print("Données de démonstration déjà présentes : création ignorée.")
+    else:
+        creer_mouvements_demo(page)
+    garantir_alerte(page)
+
+
+def creer_mouvements_demo(page: Page) -> None:
     page.goto(f"{URL}/lieux")
     for nom in LIEUX_DEMO:
         page.get_by_label("Nom du lieu").fill(nom)
@@ -155,21 +175,50 @@ def creer_donnees_demo(page: Page) -> None:
     mouvement("/transferts", "VIS-440", {"Quantité": "10"},
               {"Lieu de départ": "Dépôt Nord", "Lieu d'arrivée": "Magasin"}, "Enregistrer le transfert")
 
-    reference, lieu, seuil = SEUIL_DEMO
-    page.goto(f"{URL}/articles?q={reference}")
-    page.get_by_role("link", name=re.compile("Perceuse")).first.click()
-    page.get_by_label(f"Seuil d'alerte au lieu {lieu}").fill(seuil)
-    envoyer(page, "Enregistrer les seuils")
-
     reference, lieu, quantite, motif = SORTIE_DEMO
     mouvement("/sorties", reference, {"Quantité": quantite}, {"Lieu de sortie": lieu, "Motif": motif},
               "Enregistrer la sortie")
+
+
+def garantir_alerte(page: Page) -> None:
+    """Seuil de l'article de démonstration = son stock courant au lieu (alerte quand stock <= seuil)."""
+    page.goto(f"{URL}/articles?q={ARTICLE_ALERTE}")
+    page.get_by_role("link", name=re.compile("Perceuse")).first.click()
+    ligne = page.locator("li", has=page.get_by_label(f"Seuil d'alerte au lieu {LIEU_ALERTE}"))
+    stock = re.search(r"En stock : ([\d,]+)", ligne.inner_text()).group(1)
+    page.get_by_label(f"Seuil d'alerte au lieu {LIEU_ALERTE}").fill(stock)
+    envoyer(page, "Enregistrer les seuils")
 
 
 def premier_article(page: Page) -> str | None:
     page.goto(f"{URL}/articles")
     lien = page.locator("a[href^='/articles/']").first
     return lien.get_attribute("href") if lien.count() else None
+
+
+# Liens, boutons et champs visibles ; une case à cocher est mesurée par son libellé (zone cliquable).
+SCRIPT_CIBLES = """(minimum) => {
+  const cibles = document.querySelectorAll(
+    "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button]");
+  const petites = [];
+  for (const element of cibles) {
+    const style = getComputedStyle(element);
+    if (style.visibility === "hidden" || element.closest("[aria-hidden=true], [inert]")) continue;
+    const zone = ["checkbox", "radio"].includes(element.type) ? element.closest("label") ?? element : element;
+    const rect = zone.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.height + 0.5 < minimum) {
+      const texte = (element.getAttribute("aria-label") || element.textContent || element.name || "").trim();
+      petites.push({ hauteur: Math.round(rect.height),
+        description: `${element.tagName.toLowerCase()} « ${texte.slice(0, 40)} »` });
+    }
+  }
+  return petites;
+}"""
+
+
+def petites_cibles(page: Page) -> list[dict]:
+    return page.evaluate(SCRIPT_CIBLES, HAUTEUR_CIBLE_MIN)
 
 
 def capturer(contexte, chemin: str, fichier: Path, largeur: int, erreurs: list[str]) -> None:
@@ -179,11 +228,13 @@ def capturer(contexte, chemin: str, fichier: Path, largeur: int, erreurs: list[s
         erreurs.append(f"{chemin} : statut {reponse.status if reponse else '?'}")
     page.screenshot(path=fichier, full_page=True)
     if largeur == 360:
+        for cible in petites_cibles(page):
+            erreurs.append(f"{chemin} : cible de {cible['hauteur']} px < {HAUTEUR_CIBLE_MIN} px ({cible['description']})")
         scroll, client = page.evaluate(
             "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
         )
         etat = "ok" if scroll <= client else "DÉBORDE"
-        print(f"  {chemin:<22} scrollWidth {scroll} / clientWidth {client} : {etat}")
+        print(f"  {chemin:<22} scrollWidth {scroll} / clientWidth {client} : {etat} ; cibles >= {HAUTEUR_CIBLE_MIN} px contrôlées")
         if scroll > client:
             erreurs.append(f"{chemin} déborde à 360 px ({scroll} > {client})")
     page.close()
@@ -248,6 +299,8 @@ def main() -> None:
                         page.get_by_role("button", name="Plus").click()
                         page.wait_for_timeout(300)
                         page.screenshot(path=sortie / f"menu-plus-{largeur}-{theme}.png")
+                        for cible in petites_cibles(page):
+                            erreurs.append(f"menu « Plus » : cible de {cible['hauteur']} px ({cible['description']})")
                         page.close()
                     contexte.close()
             navigateur.close()
@@ -258,7 +311,7 @@ def main() -> None:
     if erreurs:
         print("Anomalies :\n- " + "\n- ".join(erreurs))
         sys.exit(1)
-    print("Aucun débordement à 360 px, aucune erreur HTTP.")
+    print("Aucun débordement ni cible < 44 px à 360 px, aucune erreur HTTP.")
 
 
 if __name__ == "__main__":

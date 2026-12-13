@@ -1,7 +1,7 @@
 import Boxes from "lucide-react/icons/boxes";
 import Plus from "lucide-react/icons/plus";
 import Search from "lucide-react/icons/search";
-import Link from "next/link";
+import { LienTexte } from "@/components/ui/lien-texte";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Bouton } from "@/components/ui/bouton";
@@ -128,14 +128,7 @@ async function Catalogue({ searchParams }: Pick<PageProps<"/articles">, "searchP
 }
 
 function LienArticle({ article }: { article: Article }) {
-  return (
-    <Link
-      href={`/articles/${article.id}`}
-      className="font-semibold text-primaire underline-offset-4 hover:underline"
-    >
-      {article.designation}
-    </Link>
-  );
+  return <LienTexte href={`/articles/${article.id}`}>{article.designation}</LienTexte>;
 }
 
 function ActionArticle({ article }: { article: Article }) {

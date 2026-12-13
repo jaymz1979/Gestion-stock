@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // Barre du bas au-dessus de la zone de geste iOS (env(safe-area-inset-*)).
   viewportFit: "cover",
+  // Valeurs de --fond (globals.css) ; cohérence vérifiée par scripts/contrastes.mjs.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5efe3" },
     { media: "(prefers-color-scheme: dark)", color: "#1b1510" },

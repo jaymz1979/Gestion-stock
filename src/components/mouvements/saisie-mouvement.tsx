@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import { LienTexte } from "@/components/ui/lien-texte";
 import type { ReactNode } from "react";
 import { Encart } from "@/components/ui/encart";
 import { exigerSession } from "@/server/auth/dal";
@@ -26,15 +26,14 @@ export async function SaisieMouvement(props: {
   if (articles.length === 0 || lieux.length < lieuxMinimum) {
     return (
       <Encart>
-        Créez d&apos;abord au moins un{" "}
-        <Link href="/articles" className="font-semibold text-primaire underline">
-          article
-        </Link>{" "}
-        et{" "}
-        <Link href="/lieux" className="font-semibold text-primaire underline">
-          {lieuxMinimum > 1 ? `${lieuxMinimum} lieux actifs` : "un lieu actif"}
-        </Link>{" "}
-        pour {props.verbe}.
+        <p>
+          Créez d&apos;abord au moins un article et{" "}
+          {lieuxMinimum > 1 ? `${lieuxMinimum} lieux actifs` : "un lieu actif"} pour {props.verbe}.
+        </p>
+        <p className="flex flex-wrap gap-x-4">
+          <LienTexte href="/articles">Articles</LienTexte>
+          <LienTexte href="/lieux">Lieux</LienTexte>
+        </p>
       </Encart>
     );
   }

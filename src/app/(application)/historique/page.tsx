@@ -7,7 +7,7 @@ import History from "lucide-react/icons/history";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import Undo2 from "lucide-react/icons/undo-2";
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { LienTexte } from "@/components/ui/lien-texte";
 import { Suspense } from "react";
 import { Pagination, urlAvecPage } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -82,12 +82,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/historique">, "searchP
       {filtres.mouvementId ? (
         <p className="flex flex-wrap items-center gap-x-2">
           <span className="text-texte-doux">Mouvement et son annulation ·</span>
-          <Link
-            href="/historique"
-            className="inline-flex min-h-11 items-center font-semibold text-primaire underline"
-          >
-            Tout l&apos;historique
-          </Link>
+          <LienTexte href="/historique">Tout l&apos;historique</LienTexte>
         </p>
       ) : (
         <Filtres filtres={filtres} articles={articles} lieux={lieux} />
@@ -195,9 +190,6 @@ const APPARENCE_TYPE: Record<TypeMouvement, { icone: LucideIcon; classes: string
   ANNULATION: { icone: Undo2, classes: "bg-danger-fond text-danger" },
 };
 
-const CLASSE_LIEN_TRACE =
-  "mt-1 inline-flex min-h-11 items-center font-semibold text-primaire underline underline-offset-4";
-
 /** RG-27 */
 function Mouvement({ ligne }: { ligne: LigneHistorique }) {
   const lieux =
@@ -246,17 +238,12 @@ function Mouvement({ ligne }: { ligne: LigneHistorique }) {
         )}
         {/* Liens de traçabilité : vue dédiée, indépendante des filtres et de la pagination */}
         {ligne.annulePar && (
-          <Link href={`/historique?mouvement=${ligne.id}`} className={CLASSE_LIEN_TRACE}>
-            Voir l&apos;annulation
-          </Link>
+          <LienTexte href={`/historique?mouvement=${ligne.id}`}>Voir l&apos;annulation</LienTexte>
         )}
         {ligne.annuleMouvementId && (
-          <Link
-            href={`/historique?mouvement=${ligne.annuleMouvementId}`}
-            className={CLASSE_LIEN_TRACE}
-          >
+          <LienTexte href={`/historique?mouvement=${ligne.annuleMouvementId}`}>
             Voir le mouvement annulé
-          </Link>
+          </LienTexte>
         )}
         {ligne.statut === "ACTIF" && ligne.type !== "ANNULATION" && (
           <div className="mt-1">

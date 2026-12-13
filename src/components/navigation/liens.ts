@@ -17,7 +17,8 @@ export type LienNavigation = {
     | "/transferts"
     | "/historique"
     | "/articles"
-    | "/lieux";
+    | "/lieux"
+    | "/plus";
   libelle: string;
   /** Libellé court de la barre du bas (téléphone). */
   libelleCourt?: string;

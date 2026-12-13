@@ -20,6 +20,7 @@ import {
 } from "@/domain/valorisation";
 import { Carte } from "@/components/ui/carte";
 import { cx } from "@/components/ui/classes";
+import { LienTexte } from "@/components/ui/lien-texte";
 import { TexteDoux } from "@/components/ui/texte";
 import { mad } from "./format";
 
@@ -171,14 +172,12 @@ function ApercuAlertes({ alertes }: { alertes: Alerte[] }) {
         {alertes.slice(0, ALERTES_EN_APERCU).map((a) => (
           <li
             key={`${a.articleId}-${a.lieuId}`}
-            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-surface px-3 py-2"
+            className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-surface px-3 py-1"
           >
-            <Link
-              href={`/articles/${a.articleId}`}
-              className="min-w-0 font-semibold hover:underline"
-            >
-              <span className="font-mono text-sm">{a.reference}</span> {a.designation}
-            </Link>
+            <LienTexte href={`/articles/${a.articleId}`} ton="neutre" className="min-w-0 flex-wrap">
+              <span className="font-mono text-sm text-texte-doux">{a.reference}</span>
+              <span>{a.designation}</span>
+            </LienTexte>
             <span className="text-sm text-texte-doux tabular-nums">
               {a.lieu} · {formaterQuantiteUnite(new Decimal(a.stock), a.unite)} /{" "}
               {formaterQuantiteUnite(new Decimal(a.seuil), a.unite)}
@@ -186,13 +185,10 @@ function ApercuAlertes({ alertes }: { alertes: Alerte[] }) {
           </li>
         ))}
       </ul>
-      <Link
-        href="/alertes"
-        className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-danger hover:underline"
-      >
+      <LienTexte href="/alertes" ton="danger" className="mt-2">
         {reste > 0 ? `Voir les ${alertes.length} alertes` : "Voir le détail"}
         <ArrowRight aria-hidden className="size-4" />
-      </Link>
+      </LienTexte>
     </section>
   );
 }

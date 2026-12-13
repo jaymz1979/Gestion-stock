@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import MapPin from "lucide-react/icons/map-pin";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
-import Link from "next/link";
+import { LienTexte } from "@/components/ui/lien-texte";
 import { Suspense } from "react";
 import { Encart } from "@/components/ui/encart";
 import { EntetePage } from "@/components/ui/entete-page";
@@ -45,12 +45,9 @@ async function ListeAlertes() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-mono text-sm text-texte-doux">{a.reference}</p>
-                <Link
-                  href={`/articles/${a.articleId}`}
-                  className="font-semibold break-words text-primaire underline-offset-4 hover:underline"
-                >
+                <LienTexte href={`/articles/${a.articleId}`} className="break-words">
                   {a.designation}
-                </Link>
+                </LienTexte>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-creuse px-2.5 py-0.5 text-sm font-semibold">
                 <MapPin aria-hidden className="size-4" />

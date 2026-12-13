@@ -66,6 +66,14 @@ const PAIRES = [
   ["focus-inverse", "noyer-actif", COMPOSANT, "Focus sur l'entrée active (nav latérale)"],
 ];
 
+// themeColor (src/app/layout.tsx) doit reprendre --fond de chaque thème : une seule source de vérité.
+const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+const couleurTheme = (schema) =>
+  layout.match(new RegExp(`prefers-color-scheme: ${schema}\\)", color: "(#[0-9a-f]{6})"`, "i"))?.[1];
+const themeColorOk =
+  couleurTheme("light")?.toLowerCase() === clair.fond && couleurTheme("dark")?.toLowerCase() === sombre.fond;
+if (!themeColorOk) console.error("themeColor (layout.tsx) ne correspond pas à --fond (clair et sombre)");
+
 const markdown = process.argv.includes("--markdown");
 let echecs = 0;
 const lignes = PAIRES.map(([avant, arriere, seuil, usage]) => {
@@ -89,4 +97,4 @@ if (markdown) {
       `${l.ok ? "ok " : "KO "} ${`${l.avant} / ${l.arriere}`.padEnd(32)} seuil ${l.seuil}  clair ${l.rc.toFixed(2).padStart(5)}  sombre ${l.rs.toFixed(2).padStart(5)}`,
     );
 }
-process.exit(echecs ? 1 : 0);
+process.exit(echecs || !themeColorOk ? 1 : 0);

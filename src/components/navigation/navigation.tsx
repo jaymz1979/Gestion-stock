@@ -6,10 +6,19 @@ import { BoutonDeconnexion } from "@/components/bouton-deconnexion";
 import { BadgeAlertes } from "@/components/badge-alertes";
 import { cx } from "@/components/ui/classes";
 import { BoutonPlusActif, LienActif } from "./lien-actif";
+import { CLASSE_LIGNE, MenuSecondaire } from "./menu-secondaire";
 import { LIENS_PRINCIPAUX, LIENS_SECONDAIRES, type LienNavigation } from "./liens";
 import { Marque } from "./marque";
 
 const ID_MENU_PLUS = "menu-plus";
+
+/** Masqué quand le navigateur ne gère pas le popover natif (Safari iOS < 17…). */
+const SANS_POPOVER_MASQUE = "not-supports-[selector(:popover-open)]:hidden";
+/** Masqué quand le navigateur gère le popover natif. */
+const AVEC_POPOVER_MASQUE = "supports-[selector(:popover-open)]:hidden";
+
+const LIEN_PAGE_PLUS: LienNavigation = { href: "/plus", libelle: "Plus", icone: Ellipsis };
+const HREFS_PLUS = [LIEN_PAGE_PLUS.href, ...LIENS_SECONDAIRES.map((l) => l.href)];
 
 /**
  * Téléphone (< 768 px) : barre fixée en bas, 4 entrées principales + « Plus » (popover natif).
@@ -54,15 +63,18 @@ export function Navigation() {
             </li>
           ))}
           <li className="md:hidden">
+            {/* Navigateur avec popover natif : bouton qui ouvre le menu. */}
             <Suspense fallback={<BoutonPlus />}>
               <BoutonPlusActif
                 cible={ID_MENU_PLUS}
-                hrefs={LIENS_SECONDAIRES.map((l) => l.href)}
-                className={CLASSE_ENTREE}
+                hrefs={HREFS_PLUS}
+                className={cx(CLASSE_ENTREE, SANS_POPOVER_MASQUE)}
               >
                 <ContenuPlus />
               </BoutonPlusActif>
             </Suspense>
+            {/* Repli (ex. iOS < 17) : lien vers la page /plus, qui reprend le même menu. */}
+            <Entree lien={LIEN_PAGE_PLUS} className={AVEC_POPOVER_MASQUE} />
           </li>
         </ul>
         <div className="mt-auto hidden border-t border-noyer-actif pt-3 md:block">
@@ -75,69 +87,37 @@ export function Navigation() {
             />
           </Suspense>
         </div>
+        {/* Dans le <nav> : le popover passe dans la couche supérieure, il reste dans le repère. */}
+        <section
+          id={ID_MENU_PLUS}
+          popover="auto"
+          aria-labelledby={`${ID_MENU_PLUS}-titre`}
+          className={cx(
+            "inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-2xl border-t border-trait bg-surface p-4 text-texte shadow-flottant",
+            "pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop:bg-noyer/50 md:hidden",
+            SANS_POPOVER_MASQUE,
+          )}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <h2 id={`${ID_MENU_PLUS}-titre`} className="font-titre text-lg font-semibold">
+              Plus
+            </h2>
+            <button
+              type="button"
+              popoverTarget={ID_MENU_PLUS}
+              popoverTargetAction="hide"
+              aria-label="Fermer le menu"
+              className="grid size-11 place-items-center rounded-lg text-texte-doux hover:bg-surface-creuse"
+            >
+              <X aria-hidden className="size-6" />
+            </button>
+          </div>
+          <MenuSecondaire />
+        </section>
       </nav>
-
-      <div
-        id={ID_MENU_PLUS}
-        popover="auto"
-        className={cx(
-          "inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-2xl border-t border-trait bg-surface p-4 text-texte shadow-flottant",
-          "pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop:bg-noyer/50 md:hidden",
-        )}
-      >
-        <div className="mb-2 flex items-center justify-between">
-          <p className="font-titre text-lg font-semibold">Plus</p>
-          <button
-            type="button"
-            popoverTarget={ID_MENU_PLUS}
-            popoverTargetAction="hide"
-            aria-label="Fermer le menu"
-            className="grid size-11 place-items-center rounded-lg text-texte-doux hover:bg-surface-creuse"
-          >
-            <X aria-hidden className="size-6" />
-          </button>
-        </div>
-        <ul className="space-y-1">
-          {LIENS_SECONDAIRES.map((lien) => {
-            const Icone = lien.icone;
-            return (
-              <li key={lien.href}>
-                <Suspense
-                  fallback={
-                    <Link href={lien.href} className={CLASSE_LIGNE_MENU}>
-                      <Icone aria-hidden className="size-5" />
-                      {lien.libelle}
-                    </Link>
-                  }
-                >
-                  <LienActif href={lien.href} className={CLASSE_LIGNE_MENU}>
-                    <Icone aria-hidden className="size-5" />
-                    {lien.libelle}
-                  </LienActif>
-                </Suspense>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-2 border-t border-trait pt-2">
-          <Suspense>
-            <BoutonDeconnexion
-              className={cx(CLASSE_LIGNE, "w-full text-texte hover:bg-surface-creuse")}
-            />
-          </Suspense>
-        </div>
-      </div>
     </>
   );
 }
-
-/** Ligne de menu (menu latéral, menu « Plus ») : cible ≥ 44 px. */
-const CLASSE_LIGNE = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-base font-semibold";
-
-const CLASSE_LIGNE_MENU = cx(
-  CLASSE_LIGNE,
-  "min-h-12 text-texte hover:bg-surface-creuse aria-[current=page]:bg-succes-fond aria-[current=page]:text-primaire",
-);
 
 /** Entrée de la barre du bas (téléphone) qui devient une ligne du menu latéral (ordinateur). */
 const CLASSE_ENTREE = cx(
@@ -152,7 +132,7 @@ const CLASSE_ENTREE = cx(
 const CLASSE_PASTILLE_ICONE = cx(
   "grid h-7 w-12 place-items-center rounded-full",
   "group-aria-[current=page]:bg-succes-fond group-data-actif:bg-succes-fond",
-  "md:h-auto md:w-auto md:group-aria-[current=page]:bg-transparent md:group-aria-[current=page]:text-miel",
+  "md:h-auto md:w-auto md:group-aria-[current=page]:bg-transparent",
 );
 
 function ContenuEntree({ lien }: { lien: LienNavigation }) {
@@ -173,16 +153,24 @@ function ContenuEntree({ lien }: { lien: LienNavigation }) {
  * le repli est le même lien sans état actif. `complement` (pastille dynamique) n'est rendu
  * que dans le lien final, pour ne pas lancer deux fois sa requête.
  */
-function Entree({ lien, complement }: { lien: LienNavigation; complement?: ReactNode }) {
+function Entree({
+  lien,
+  complement,
+  className,
+}: {
+  lien: LienNavigation;
+  complement?: ReactNode;
+  className?: string;
+}) {
   return (
     <Suspense
       fallback={
-        <Link href={lien.href} className={CLASSE_ENTREE}>
+        <Link href={lien.href} className={cx(CLASSE_ENTREE, className)}>
           <ContenuEntree lien={lien} />
         </Link>
       }
     >
-      <LienActif href={lien.href} className={CLASSE_ENTREE}>
+      <LienActif href={lien.href} className={cx(CLASSE_ENTREE, className)}>
         <ContenuEntree lien={lien} />
         {complement}
       </LienActif>
@@ -203,7 +191,11 @@ function ContenuPlus() {
 
 function BoutonPlus() {
   return (
-    <button type="button" popoverTarget={ID_MENU_PLUS} className={CLASSE_ENTREE}>
+    <button
+      type="button"
+      popoverTarget={ID_MENU_PLUS}
+      className={cx(CLASSE_ENTREE, SANS_POPOVER_MASQUE)}
+    >
       <ContenuPlus />
     </button>
   );
