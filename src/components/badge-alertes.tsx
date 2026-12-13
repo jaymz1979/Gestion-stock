@@ -1,12 +1,11 @@
 import { lireSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { compterAlertes } from "@/server/services/alertes-service";
+import { compterAlertes } from "@/server/lectures";
 import { cx } from "@/components/ui/classes";
 
 /** RG-32 : pastille du menu avec le nombre d'alertes en cours (connecté uniquement). */
 export async function BadgeAlertes({ className }: { className?: string }) {
   if (!(await lireSession())) return null;
-  const nombre = await compterAlertes(getDb());
+  const nombre = await compterAlertes();
   if (nombre === 0) return null;
   return (
     <span

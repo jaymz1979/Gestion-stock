@@ -8,8 +8,7 @@ import { EntetePage } from "@/components/ui/entete-page";
 import { Chargement } from "@/components/ui/texte";
 import { formaterQuantiteUnite } from "@/domain/valorisation";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { listerAlertes } from "@/server/services/alertes-service";
+import { listerAlertes } from "@/server/lectures";
 
 /** US-09 / RG-31 : liste « À réapprovisionner ». */
 export default function PageAlertes() {
@@ -29,7 +28,7 @@ export default function PageAlertes() {
 
 async function ListeAlertes() {
   await exigerSession();
-  const alertes = await listerAlertes(getDb());
+  const alertes = await listerAlertes();
   if (alertes.length === 0) {
     return <Encart ton="succes">Aucun article sous son seuil d&apos;alerte.</Encart>;
   }

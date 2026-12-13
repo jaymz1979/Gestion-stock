@@ -31,10 +31,7 @@ import type { Lieu } from "@/domain/lieu";
 import { LIBELLES_MOTIF } from "@/domain/mouvement";
 import { formaterMontant, formaterQuantiteUnite } from "@/domain/valorisation";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { listerArticlesSelectionnables } from "@/server/services/article-service";
-import { consulterHistorique } from "@/server/services/historique-service";
-import { listerLieux } from "@/server/services/lieu-service";
+import { listerArticlesSelectionnables, consulterHistorique, listerLieux } from "@/server/lectures";
 import { BoutonAnnuler } from "./bouton-annuler";
 
 /** US-08 */
@@ -65,11 +62,10 @@ async function Contenu({ searchParams }: Pick<PageProps<"/historique">, "searchP
     mouvementId: brut.mouvement,
     page: brut.page,
   });
-  const db = getDb();
   const [page, articles, lieux] = await Promise.all([
-    consulterHistorique(db, filtres),
-    listerArticlesSelectionnables(db, { inclureArchives: true }),
-    listerLieux(db, { inclureInactifs: true }),
+    consulterHistorique(filtres),
+    listerArticlesSelectionnables({ inclureArchives: true }),
+    listerLieux({ inclureInactifs: true }),
   ]);
 
   return (

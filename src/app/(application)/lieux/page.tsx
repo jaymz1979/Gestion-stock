@@ -6,8 +6,7 @@ import { Carte } from "@/components/ui/carte";
 import { EntetePage } from "@/components/ui/entete-page";
 import { Chargement, TexteDoux } from "@/components/ui/texte";
 import { exigerSession } from "@/server/auth/dal";
-import { getDb } from "@/server/db/client";
-import { listerLieux } from "@/server/services/lieu-service";
+import { listerLieux } from "@/server/lectures";
 import { ActionsLieu, FormulaireNouveauLieu } from "./formulaires";
 
 export default function PageLieux() {
@@ -30,7 +29,7 @@ export default function PageLieux() {
 
 async function ListeLieux() {
   await exigerSession();
-  const lieux = await listerLieux(getDb(), { inclureInactifs: true });
+  const lieux = await listerLieux({ inclureInactifs: true });
   if (lieux.length === 0) return <TexteDoux>Aucun lieu pour l&apos;instant.</TexteDoux>;
   return (
     <ul className="space-y-3" aria-label="Lieux">
