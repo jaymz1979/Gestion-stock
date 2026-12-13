@@ -10,7 +10,9 @@ import * as stock from "@/server/services/stock-service";
 /**
  * Point d'entrée des lectures pour les pages et composants serveur (règle de dépendance :
  * `app` n'importe pas `server/db`). Racine de composition : lie l'instance `getDb()` aux
- * services de lecture, qui gardent `db` en paramètre.
+ * services de lecture, qui gardent `db` en paramètre (ADR-0005). Aucune logique ici.
+ *
+ * Limite : un service surchargé ne garderait que sa dernière signature (voir docs/dette.md).
  */
 function avecDb<A extends unknown[], R>(service: (db: Db, ...args: A) => R) {
   return (...args: A): R => service(getDb(), ...args);
