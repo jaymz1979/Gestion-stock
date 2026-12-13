@@ -29,7 +29,8 @@ npm run dev                 # http://localhost:3000
 
 ## Structure
 ```
-src/app/              routes et UI (aucune logique métier)
+src/app/              routes et UI (aucune logique métier) ; (application)/ = écrans connectés
+src/components/ui/    design system (composants de présentation)
 src/server/actions/   Server Actions : adaptateurs fins (validation, puis appel du service)
 src/server/services/  logique applicative et transactions
 src/domain/           règles métier pures (Zod, types, erreurs)
@@ -51,6 +52,27 @@ tests/                unit/ et integration/
 | US-09 Seuils et alertes | ✅ |
 | US-08 Historique des mouvements | ✅ |
 | US-06 Annulation d'un mouvement | ✅ |
+
+## Interface : design system et contrôle visuel
+- **Tokens** (clair et sombre via `prefers-color-scheme`) : `src/app/globals.css`, un seul `@theme inline` ; la palette par défaut de Tailwind est retirée (`--color-*: initial`), seules les couleurs du projet existent.
+- **Composants** : `src/components/ui/` (Bouton, LienBouton, Champ, ChampTexte, ChampListe, CaseACocher, Carte, Badge, Encart, EntetePage, Tableau, TexteDoux, Chargement) ; navigation dans `src/components/navigation/`.
+- **Polices** : Source Sans 3 (texte) et Bitter (titres), auto-hébergées via `next/font/local` (`src/app/polices/`, licence OFL).
+- **Icônes** : `lucide-react`, importées une par une (`lucide-react/icons/<nom>`).
+
+### Contrastes
+```bash
+node scripts/contrastes.mjs              # chaque paire de tokens, clair et sombre (code 1 si < seuil WCAG)
+node scripts/contrastes.mjs --markdown   # tableau pour une PR
+```
+
+### Contrôle visuel (Playwright Python + Chromium, outils du poste)
+```bash
+pg_ctlcluster 16 main start                                  # si PostgreSQL est arrêté
+export CONTROLE_UI_MOT_DE_PASSE='mot de passe de test ≥ 12 car.'   # jamais écrit dans un fichier du dépôt
+python3 scripts/controle-ui.py --build --donnees-demo        # 1re fois : build + données de démonstration
+python3 scripts/controle-ui.py                               # ensuite (après un `npm run build`)
+```
+Le script génère des `AUTH_*` de test (`scripts/generer-auth.mjs`) et les passe en variables d'environnement à `next start -p 3100` (elles priment sur `.env`, qui n'est pas modifié ; identifiant : `CONTROLE_UI_IDENTIFIANT`, défaut `controle-ui`). Il se connecte par le formulaire, crée au besoin des données de démonstration **uniquement si `DATABASE_URL` vise localhost**, puis capture chaque écran à 360, 390 et 1280 px en clair et en sombre dans `/tmp/captures` (`--sortie` pour changer), ainsi que la vue écran du tableau de bord et le menu « Plus » sur téléphone. Il vérifie `scrollWidth <= clientWidth` à 360 px et sort en erreur en cas de débordement ou de réponse HTTP ≥ 400.
 
 ## Déployer sur Vercel
 1. Importer le repo dans Vercel (preset Next.js).
