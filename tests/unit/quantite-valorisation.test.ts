@@ -216,13 +216,9 @@ describe("US-06 valorisation des annulations (ADR-0002)", () => {
     expect(annulerEntree(v("10", "500"), d("10"), d("50")).apres).toEqual(v("0", "0"));
   });
 
-  it("approximation bornée : jamais de valeur négative après des sorties à un CMP plus bas", () => {
-    // 10 à 10 + 10 à 30 (CMP 20), sortie de 10 (−200) → 10 pour 200 ; retirer 10 × 30 = 300 > 200
-    const { apres, valeurRetiree } = annulerEntree(v("10", "200"), d("5"), d("30"));
-
-    expect(valeurRetiree.toString()).toBe("150");
-    expect(apres).toEqual(v("5", "50"));
-    expect(apres.valeurTotale.gte(0)).toBe(true);
+  it("une valeur à retirer supérieure à la valeur présente est une violation d'invariant (RG-21)", () => {
+    // Possible uniquement si une sortie a eu lieu depuis l'entrée, ce que le service refuse en amont
+    expect(() => annulerEntree(v("10", "200"), d("8"), d("30"))).toThrow(RangeError);
   });
 
   it("refuse d'annuler plus que le stock total (précondition)", () => {

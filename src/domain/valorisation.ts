@@ -57,25 +57,27 @@ export function appliquerSortie(
 }
 
 /**
- * US-06 / RG-21 (ADR-0002) : annule une entrée en retirant `quantite × prix d'achat d'origine`.
- * Exact si l'entrée n'a pas été consommée. Sinon, c'est une approximation acceptée, **bornée** :
- * on ne retire jamais plus que la valeur présente (pas de valeur négative), et la valeur tombe
- * à zéro avec la quantité.
+ * US-06 / RG-21 (ADR-0002, amendement du 13/12/2026) : annule une entrée en retirant
+ * `quantite × prix d'achat d'origine`. Calcul **exact**, car l'appelant n'autorise l'annulation
+ * que si aucune sortie n'a eu lieu depuis l'entrée. La valeur tombe à zéro avec la quantité.
+ *
+ * Préconditions (violation = erreur de programmation, exception) : la quantité et la valeur
+ * à retirer ne dépassent pas celles présentes.
  */
 export function annulerEntree(
   actuelle: Valorisation,
   quantite: Decimal,
   prixOrigine: Decimal,
 ): { apres: Valorisation; valeurRetiree: Decimal } {
-  if (quantite.gt(actuelle.quantiteTotale)) {
+  const aRetirer = quantite.times(prixOrigine);
+  if (quantite.gt(actuelle.quantiteTotale) || aRetirer.gt(actuelle.valeurTotale)) {
     throw new RangeError(
-      `Annulation impossible : ${quantite.toString()} à retirer pour ${actuelle.quantiteTotale.toString()} en stock`,
+      `Annulation impossible : ${quantite.toString()} pour ${aRetirer.toString()} à retirer, ` +
+        `${actuelle.quantiteTotale.toString()} pour ${actuelle.valeurTotale.toString()} présents`,
     );
   }
   const quantiteTotale = actuelle.quantiteTotale.minus(quantite);
-  const valeurRetiree = quantiteTotale.isZero()
-    ? actuelle.valeurTotale
-    : Decimal.min(quantite.times(prixOrigine), actuelle.valeurTotale);
+  const valeurRetiree = quantiteTotale.isZero() ? actuelle.valeurTotale : aRetirer;
   return {
     apres: { quantiteTotale, valeurTotale: actuelle.valeurTotale.minus(valeurRetiree) },
     valeurRetiree,

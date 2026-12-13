@@ -213,7 +213,7 @@ Scénario: Stock insuffisant au départ
 - RG-18 : l'annulation crée un mouvement inverse lié au mouvement d'origine. Le mouvement d'origine est marqué « Annulé » et n'est jamais supprimé (H5).
 - RG-19 : un mouvement ne peut être annulé qu'une seule fois. Une annulation ne peut pas elle-même être annulée.
 - RG-20 : l'annulation d'une entrée est refusée si elle rend le stock d'un lieu négatif.
-- RG-21 : l'annulation d'une entrée recalcule le CMP comme si l'entrée n'avait pas eu lieu.
+- RG-21 : l'annulation d'une entrée recalcule le CMP **exactement** comme si l'entrée n'avait pas eu lieu. Elle n'est donc possible que si **aucune sortie** (non annulée) de l'article n'a eu lieu depuis cette entrée, dans aucun lieu, car le CMP est commun (H3). Sinon, elle est refusée, et le gérant corrige par une sortie « Casse ou perte ». *(Décision du PO, 13/12/2026 : option B, plutôt qu'une approximation de la valeur.)*
 - RG-22 : l'annulation d'un transfert annule ses deux côtés en même temps.
 
 **Critères d'acceptation**
@@ -224,9 +224,13 @@ Scénario: Annulation d'une sortie
   Alors le stock du "Magasin" augmente de 3 pièces
   Et la sortie d'origine est marquée "Annulé"
 
-Scénario: Annulation d'une entrée déjà consommée
+Scénario: Annulation d'une entrée déjà consommée (RG-21)
   Étant donné une entrée de 10 pièces au "Magasin", suivie d'une sortie de 8 pièces
-  Et un stock restant de 2 pièces au "Magasin"
+  Quand j'annule l'entrée
+  Alors l'annulation est refusée avec le message "Annulation impossible : des sorties ont eu lieu depuis cette entrée"
+
+Scénario: Annulation d'une entrée dont le stock a été déplacé (RG-20)
+  Étant donné une entrée de 10 pièces au "Magasin", suivie d'un transfert de 8 pièces vers le "Dépôt Nord"
   Quand j'annule l'entrée
   Alors l'annulation est refusée avec le message "Stock insuffisant pour annuler"
 

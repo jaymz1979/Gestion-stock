@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { annulationSchema, type AnnulationEnregistree } from "@/domain/mouvement";
 import { echec, succes, type Resultat } from "@/domain/resultat";
 import { valider } from "@/domain/validation";
@@ -16,6 +16,10 @@ import {
 import { executerIdempotent, valorisationDe, type LigneMouvement } from "./commun";
 
 const STOCK_INSUFFISANT = echec("STOCK_INSUFFISANT", "Stock insuffisant pour annuler");
+const ENTREE_CONSOMMEE = echec(
+  "ANNULATION_IMPOSSIBLE",
+  "Annulation impossible : des sorties ont eu lieu depuis cette entrée. Corrigez plutôt par une sortie « Casse ou perte »",
+);
 
 /** Champ garanti par le type de mouvement (ex. lieu d'arrivée d'une entrée) : échec explicite sinon. */
 function obligatoire<T>(valeur: T | null, champ: string, origine: LigneMouvement): T {
@@ -113,8 +117,12 @@ const INVERSIONS: Record<
   "ENTREE" | "SORTIE" | "TRANSFERT",
   (tx: Transaction, origine: LigneMouvement, a: LigneArticle) => Promise<Resultat<Inversion>>
 > = {
-  /** RG-20 / RG-21 : retire la quantité reçue, valorisée au prix d'achat d'origine (ADR-0002). */
+  /**
+   * RG-21 : uniquement si aucune sortie (non annulée) de l'article n'a eu lieu depuis l'entrée,
+   * dans aucun lieu (CMP commun) : la restauration est alors exacte. RG-20 : stock du lieu suffisant.
+   */
   ENTREE: async (tx, origine, a) => {
+    if (await sortiesDepuis(tx, origine)) return ENTREE_CONSOMMEE;
     const lieuId = obligatoire(origine.lieuDestId, "lieu d'arrivée", origine);
     const lieu = await verrouillerLieuActif(tx, lieuId);
     if (!lieu.ok) return lieu;
@@ -168,6 +176,26 @@ const INVERSIONS: Record<
     });
   },
 };
+
+/**
+ * Existe-t-il une sortie non annulée de l'article depuis ce mouvement ? Lu sous le verrou de
+ * l'article : aucune sortie ne peut s'intercaler pendant l'annulation.
+ */
+async function sortiesDepuis(tx: Transaction, origine: LigneMouvement): Promise<boolean> {
+  const [trouvee] = await tx
+    .select({ id: mouvement.id })
+    .from(mouvement)
+    .where(
+      and(
+        eq(mouvement.articleId, origine.articleId),
+        eq(mouvement.type, "SORTIE"),
+        eq(mouvement.statut, "ACTIF"),
+        gt(mouvement.creeLe, origine.creeLe),
+      ),
+    )
+    .limit(1);
+  return trouvee !== undefined;
+}
 
 /** Retire la quantité si le stock du lieu suffit (ligne verrouillée) ; `false` sinon, sans rien modifier. */
 async function retirerDuStock(

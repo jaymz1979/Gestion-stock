@@ -61,7 +61,7 @@ describe("US-06 Annuler un mouvement", () => {
     expect(await valorisation(marteau.id)).toEqual(["20.000", "1100.0000"]);
   });
 
-  it("scénario de la spec : entrée de 10 consommée (sortie de 8) → « Stock insuffisant pour annuler », rien ne change", async () => {
+  it("scénario de la spec : entrée de 10 suivie d'une sortie de 8 → refusée (RG-21), rien ne change", async () => {
     const marteau = await unArticle(db, "MAR-500");
     const magasin = await unLieu(db, "Magasin");
     const e = await uneEntree(db, marteau.id, magasin.id, "10", "50");
@@ -72,10 +72,67 @@ describe("US-06 Annuler un mouvement", () => {
 
     expect(r).toEqual({
       ok: false,
-      erreur: { code: "STOCK_INSUFFISANT", message: "Stock insuffisant pour annuler" },
+      erreur: {
+        code: "ANNULATION_IMPOSSIBLE",
+        message:
+          "Annulation impossible : des sorties ont eu lieu depuis cette entrée. Corrigez plutôt par une sortie « Casse ou perte »",
+      },
     });
     expect([await stocks(marteau.id), await valorisation(marteau.id)]).toEqual(avant);
     expect(await statut(e.mouvementId)).toBe("ACTIF");
+  });
+
+  it("scénario de la spec : entrée de 10 dont 8 transférées → « Stock insuffisant pour annuler » (RG-20)", async () => {
+    const marteau = await unArticle(db, "MAR-500");
+    const magasin = await unLieu(db, "Magasin");
+    const depot = await unLieu(db, "Dépôt Nord");
+    const e = await uneEntree(db, marteau.id, magasin.id, "10", "50");
+    await enregistrerTransfert(db, {
+      articleId: marteau.id,
+      lieuSourceId: magasin.id,
+      lieuDestId: depot.id,
+      quantite: "8",
+      idempotencyKey: randomUUID(),
+    });
+
+    const r = await annuler(e.mouvementId);
+
+    expect(r).toEqual({
+      ok: false,
+      erreur: { code: "STOCK_INSUFFISANT", message: "Stock insuffisant pour annuler" },
+    });
+  });
+
+  it("RG-21 : une sortie dans un AUTRE lieu bloque aussi (le CMP est commun à tous les lieux)", async () => {
+    const marteau = await unArticle(db);
+    const magasin = await unLieu(db, "Magasin");
+    const depot = await unLieu(db, "Dépôt");
+    await uneEntree(db, marteau.id, depot.id, "5", "40");
+    const e = await uneEntree(db, marteau.id, magasin.id, "10", "60");
+    await sortie(marteau.id, depot.id, "1");
+
+    const r = await annuler(e.mouvementId);
+
+    expect(!r.ok && r.erreur.code).toBe("ANNULATION_IMPOSSIBLE");
+  });
+
+  it("RG-21 : restauration exacte malgré une sortie AVANT l'entrée, des entrées APRÈS et une sortie annulée", async () => {
+    const marteau = await unArticle(db);
+    const lieu = await unLieu(db);
+    await uneEntree(db, marteau.id, lieu.id, "10", "10");
+    await sortie(marteau.id, lieu.id, "4");
+    const avant = await valorisation(marteau.id);
+    const e = await uneEntree(db, marteau.id, lieu.id, "5", "33.33");
+    await uneEntree(db, marteau.id, lieu.id, "3", "7");
+    const s = await sortie(marteau.id, lieu.id, "2");
+    await annuler(s.mouvementId);
+    await annuler((await uneEntree(db, marteau.id, lieu.id, "1", "99")).mouvementId);
+
+    const r = await annuler(e.mouvementId);
+
+    expect(r.ok).toBe(true);
+    // État attendu : celui d'avant l'entrée, plus l'entrée de 3 à 7 (toutes les autres opérations sont neutralisées)
+    expect(await valorisation(marteau.id)).toEqual(["9.000", (Number(avant[1]) + 21).toFixed(4)]);
   });
 
   it("scénario de la spec : double annulation refusée (RG-19)", async () => {
