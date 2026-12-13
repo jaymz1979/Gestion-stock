@@ -102,7 +102,7 @@ export async function syntheseStock(db: Db): Promise<SyntheseStock> {
     ${stock.quantite} * ${article.valeurTotale} / nullif(${article.quantiteTotale}, 0)
   ), 0)`;
 
-  const [lieux, categories, [{ totale }]] = await Promise.all([
+  const [lieux, categories, [{ totale }], [{ nombreArticles }]] = await Promise.all([
     db
       .select({ lieuId: lieu.id, nom: lieu.nom, valeur: valeurDansLieu })
       .from(lieu)
@@ -117,10 +117,12 @@ export async function syntheseStock(db: Db): Promise<SyntheseStock> {
       .groupBy(article.categorie)
       .orderBy(asc(article.categorie)),
     db.select({ totale: sum(article.valeurTotale) }).from(article),
+    db.select({ nombreArticles: count() }).from(article).where(eq(article.archive, false)),
   ]);
 
   return {
     valeurTotale: new Decimal(totale ?? 0).toString(),
+    nombreArticles,
     parLieu: lieux.map((l) => ({ ...l, valeur: new Decimal(l.valeur).toString() })),
     parCategorie: categories.map((c) => ({
       categorie: c.categorie as Categorie,
