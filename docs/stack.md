@@ -17,10 +17,21 @@
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`
 - La CI lance aussi `npx next typegen` et `npx drizzle-kit check`
 
-## Couches et règle de dépendance
-- `app → server/actions → server/services → domain` ; aucune page ni composant n'importe `server/db`.
-- Le domaine (`src/domain`) ne dépend ni de Next.js ni de Drizzle ; les services reçoivent `db` en paramètre et renvoient des types du domaine (mappers).
-- **Outil qui la vérifie** : `tests/unit/regle-dependance.test.ts` (échoue si un fichier de `src/app` ou `src/components` importe `server/db`, sous toute forme : alias `@/`, chemin relatif, import dynamique). Les pages et composants lisent via `src/server/lectures.ts` (`server-only`), qui lie `getDb()` aux services de lecture.
+## Couches et règle de dépendance (ADR-0005)
+Écriture : `app → server/actions → server/services → domain`. Lecture : `app → server/lectures → server/services → domain`.
+Les **racines de composition** `server/actions` (via `actionProtegee()`) et `server/lectures.ts` sont les seuls points, hors services, qui obtiennent `getDb()` et l'injectent dans les services ; les services reçoivent `db` en paramètre et renvoient des types du domaine (mappers).
+
+| Module (`src/…`) | Peut importer | Ne doit pas importer |
+|---|---|---|
+| `app`, `components` | `server/actions`, `server/lectures`, `server/auth`, `domain` | `server/db`, `server/services` |
+| `server/actions` | `server/services`, `server/db`, `server/auth`, `domain` | `app`, `components`, `server/lectures` |
+| `server/lectures.ts` (`import "server-only"` obligatoire) | `server/services`, `server/db`, `domain` | `app`, `components`, `server/actions` |
+| `server/services` | `server/db`, `domain`, autres services | `app`, `components`, `server/actions`, `server/lectures` |
+| `domain` | `zod`, `decimal.js`, `domain` uniquement | tout le reste (Next.js, React, Drizzle, `server/*`, `app`, `components`) |
+
+- `server/lectures.ts` ne fait que lier `getDb()` : aucune logique, aucune requête. Une nouvelle lecture = un service (avec `db` en paramètre) + une ligne `avecDb(…)`.
+- L'autorisation des lectures reste dans les pages et composants (`exigerSession()` / `lireSession()`), comme avant l'introduction de `lectures.ts`.
+- **Outil qui la vérifie** : `tests/unit/regle-dependance.test.ts` (Vitest, projet `unit`, lancé par `npm test` en CI). Il applique le tableau ci-dessus à tous les fichiers de `src/`, sous toute forme d'import (statique, `export … from`, effet de bord, `import()`, `require`, `import type`), extraits par `ts.preProcessFile` (API du compilateur TypeScript déjà installé, ignore commentaires et chaînes) puis résolus (alias `@/`, chemins relatifs). Il vérifie aussi que `src/server/lectures.ts` importe `server-only`.
 
 ## Sécurité (mécanisme obligatoire)
 - Toute Server Action est construite avec `actionProtegee()`, vérifié par `tests/unit/actions-securite.test.ts`.
