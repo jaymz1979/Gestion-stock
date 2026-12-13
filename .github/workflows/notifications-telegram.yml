@@ -1,0 +1,151 @@
+# Notifications Telegram de la chaîne d'agents.
+#
+# Modèle du kit jaymz1979/agents-experts : copier ce fichier tel quel dans
+# `.github/workflows/` du dépôt, puis adapter la liste `workflows` de `workflow_run`.
+# Mode d'emploi (bot, chat ID, secrets) : docs/notifications-telegram.md du kit.
+#
+# Un message court (dépôt, PR, auteur, lien) part quand :
+#   - une PR est ouverte, rouverte ou sort du brouillon ;
+#   - une revue est soumise : revue GitHub « approuvée » ou « changements demandés »,
+#     ou revue publiée en commentaire par un agent (titre « ## Revue … », verdict
+#     ✅ Approuvé / ⚠️ À compléter / ❌ À reprendre) ;
+#   - une PR est fusionnée ;
+#   - un workflow de CI listé ci-dessous échoue.
+#
+# Prérequis : secrets de dépôt TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID.
+# Sans eux, le job se termine sans erreur et n'envoie rien.
+#
+# Sécurité : aucune action tierce, jeton GitHub sans permission, données de
+# l'événement lues dans le fichier d'événement (jamais interpolées dans le script),
+# texte échappé pour le mode HTML de Telegram, jeton du bot jamais passé en argument
+# ni écrit dans les journaux. Les revues et commentaires ne sont relayés que s'ils
+# viennent du propriétaire, d'un membre ou d'un collaborateur du dépôt, et les échecs
+# de CI seulement pour les branches du dépôt (pas les forks).
+
+name: Notifications Telegram
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    # À adapter : valeur du champ `name:` de chaque workflow de CI à surveiller.
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notifier:
+    name: Notification Telegram
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      (github.event_name == 'pull_request'
+        && (github.event.action != 'closed' || github.event.pull_request.merged))
+      || (github.event_name == 'pull_request_review'
+        && contains(fromJSON('["approved", "changes_requested"]'), github.event.review.state)
+        && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.review.author_association))
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && startsWith(github.event.comment.body, '## Revue ')
+        && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+      || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'failure'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Envoyer la notification
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TELEGRAM_BOT_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then
+            echo "::notice::Secrets TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID absents : aucune notification envoyée."
+            exit 0
+          fi
+          # Format attendu d'un jeton de bot (« 123456:ABC-… ») ; on ne l'affiche jamais.
+          if ! [[ "${TELEGRAM_BOT_TOKEN}" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]]; then
+            echo "::warning::Le secret TELEGRAM_BOT_TOKEN n'a pas le format d'un jeton de bot : aucune notification envoyée."
+            exit 0
+          fi
+
+          # Construction du message à partir du fichier d'événement (données non fiables).
+          programme=$(cat <<'JQ'
+          def esc: tostring | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+          def court: tostring | if length > 200 then .[0:200] + "…" else . end;
+          def lien($url; $texte): "<a href=\"" + ($url | esc | gsub("\""; "&quot;")) + "\">" + ($texte | court | esc) + "</a>";
+          def message($quoi; $lien; $auteur):
+            "<b>" + ($quoi | esc) + "</b> · " + (.repository.full_name | esc) + "\n" + $lien + "\n" + ($auteur | esc);
+          # Verdict d'une revue publiée en commentaire : le premier mot-clé qui suit le dernier « Verdict ».
+          def verdict:
+            (split("Verdict") | if length > 1 then .[-1][0:400] else "" end) as $s
+            | [ {v: "❌ à reprendre", i: ($s | index("À reprendre"))},
+                {v: "⚠️ à compléter", i: ($s | index("À compléter"))},
+                {v: "✅ approuvée", i: ($s | index("Approuvé"))} ]
+            | map(select(.i != null)) | sort_by(.i) | (.[0].v // "publiée");
+
+          if $evt == "pull_request" then
+            .pull_request as $pr
+            | (if .action == "closed" then "🟣 PR fusionnée"
+               elif .action == "reopened" then "🔵 PR rouverte"
+               elif .action == "ready_for_review" then "🔵 PR prête pour revue"
+               elif $pr.draft then "⚪ PR ouverte (brouillon)"
+               else "🔵 PR ouverte" end) as $quoi
+            | message($quoi; lien($pr.html_url; "#\($pr.number) \($pr.title)");
+                "Auteur : \($pr.user.login)"
+                + (if .action == "closed" then " · fusionnée par \($pr.merged_by.login // .sender.login)" else "" end))
+
+          elif $evt == "pull_request_review" then
+            .pull_request as $pr
+            | (if .review.state == "approved" then "✅ Revue : approuvée" else "🛠 Revue : changements demandés" end) as $quoi
+            | message($quoi; lien(.review.html_url; "#\($pr.number) \($pr.title)");
+                "Auteur : \($pr.user.login) · revue par \(.review.user.login)")
+
+          elif $evt == "issue_comment" then
+            (.comment.body | split("\n")[0] | ltrimstr("## ") | split(" : ")[0] | split(":")[0]) as $titre
+            | message("\($titre) : \(.comment.body | verdict)"; lien(.comment.html_url; "#\(.issue.number) \(.issue.title)");
+                "Auteur : \(.issue.user.login) · publiée par \(.comment.user.login)")
+
+          elif $evt == "workflow_run" then
+            .workflow_run as $run
+            | (if ($run.pull_requests | length) > 0
+               then "\n" + lien("\(.repository.html_url)/pull/\($run.pull_requests[0].number)"; "#\($run.pull_requests[0].number) \($run.display_title)")
+               else "" end) as $pr
+            | message("🔴 CI en échec"; lien($run.html_url; "\($run.name) · \($run.head_branch)") + $pr;
+                "Déclenchée par \($run.triggering_actor.login // $run.actor.login)")
+
+          else empty end
+          JQ
+          )
+          texte=$(jq -r --arg evt "${GITHUB_EVENT_NAME}" "${programme}" "${GITHUB_EVENT_PATH}")
+          if [ -z "${texte}" ]; then
+            echo "Événement ${GITHUB_EVENT_NAME} sans message : rien à envoyer."
+            exit 0
+          fi
+
+          corps=$(mktemp)
+          reponse=$(mktemp)
+          jq -n --arg chat "${TELEGRAM_CHAT_ID}" --arg texte "${texte}" \
+            '{chat_id: $chat, text: $texte, parse_mode: "HTML", link_preview_options: {is_disabled: true}}' > "${corps}"
+
+          # L'URL contient le jeton : elle est passée à curl par l'entrée standard (-K -),
+          # jamais en argument ; curl n'affiche ni l'URL ni les en-têtes (pas de -v).
+          code=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "${TELEGRAM_BOT_TOKEN}" \
+            | curl -sS --max-time 20 -K - \
+                -H "Content-Type: application/json" \
+                --data-binary @"${corps}" \
+                -o "${reponse}" -w '%{http_code}') || code="000"
+
+          if [ "${code}" = "200" ]; then
+            echo "Notification envoyée."
+          else
+            # Une notification manquée ne doit pas faire échouer la PR : avertissement seulement.
+            detail=$(jq -r '.description // empty' "${reponse}" 2>/dev/null || true)
+            echo "::warning::Telegram n'a pas accepté la notification (HTTP ${code}) ${detail}"
+          fi
