@@ -48,6 +48,11 @@
 - Variables d'environnement présentes pour l'environnement Preview (dont `AUTH_*`).
 - CI : `gh api repos/{owner}/{repo}/commits/{sha}/check-runs` et `…/status`.
 
+## Livraison
+- Branche → PR → preview Vercel automatique ; fusion dans `main` (après ✅) → déploiement de production Vercel, migrations Drizzle comprises (`vercel-build`).
+- Retour arrière : revert de la PR, ou remise en production d'un déploiement précédent dans Vercel ; les migrations ne sont pas annulées, d'où l'obligation de migrations additives.
+- Aucun dépôt de configuration séparé.
+
 ## Exploitation
 - Variables par environnement (Production, Preview, Développement) dans Vercel ; branches de base Neon par preview, nettoyées par le workflow `nettoyage-branche-neon.yml`.
 - Erreurs d'exécution et journaux : Vercel ; sauvegardes : Neon.
