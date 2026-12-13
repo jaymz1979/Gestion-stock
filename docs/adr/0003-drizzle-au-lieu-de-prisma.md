@@ -40,4 +40,5 @@ Utiliser **Drizzle ORM** (`drizzle-orm` + `drizzle-kit`), entièrement en TypeSc
 
 ## Sources
 - Drizzle ORM, *Indexes & Constraints* (`check()`, index sur expression) : https://orm.drizzle.team/docs/indexes-constraints
-- Prisma, *Check constraints* (contraintes `CHECK` à ajouter en SQL dans les migrations) : https://www.prisma.io/docs/orm/v6/more/troubleshooting/check-constraints
+- Prisma, *Check constraints* : le guide crée les contraintes `CHECK` en SQL, puis les retrouve appliquées « au niveau de la base » après introspection : https://www.prisma.io/docs/orm/v6/more/troubleshooting/check-constraints. ⚠️ Hypothèse : la page ne dit pas explicitement que le schéma Prisma n'a aucune syntaxe pour les déclarer ; c'est ce que montre son exemple, et ce qu'on a constaté à l'implémentation.
+- Vérification des deux liens : 2026-12-13.

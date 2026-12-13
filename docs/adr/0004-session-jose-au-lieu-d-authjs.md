@@ -8,7 +8,7 @@ US-10 : un seul compte (le gérant), connexion par identifiant et mot de passe, 
 ## Attributs de qualité visés
 | Attribut | Scénario |
 |---|---|
-| Sécurité | Une requête sans session valide n'atteint aucune donnée ni aucune Server Action |
+| Sécurité | Une requête sans session valide n'atteint aucune donnée ni aucune Server Action métier (seules la connexion et la déconnexion, `src/server/actions/auth.ts`, sont publiques par conception) |
 | Sécurité | Un essai de mot de passe coûte ≈ 250 ms côté serveur (bcrypt coût 12), que l'identifiant soit juste ou faux |
 | Conformité fonctionnelle | Session expirée après 8 h sans requête, renouvelée à chaque requête |
 
@@ -29,7 +29,7 @@ Session **sans état** : jeton JWT HS256 **signé** (non chiffré : il ne contie
 ## Risques et mitigations
 | Risque | Mitigation |
 |---|---|
-| Attaque par force brute sur la page de connexion | **Engagé en V1** : bcrypt coût 12 (≈ 250 ms par essai), hash toujours calculé et identifiant comparé en temps constant. **Cible (non engagée en V1)** : règle de limitation de débit du pare-feu Vercel sur `/connexion` ; non configurée à ce jour, ligne de `docs/dette.md` à créer |
+| Attaque par force brute sur la page de connexion | **Engagé en V1** : bcrypt coût 12 (≈ 250 ms par essai), hash toujours calculé et identifiant comparé en temps constant. **Cible (non engagée en V1)** : règle de limitation de débit du pare-feu Vercel sur `/connexion` ; non configurée à ce jour, tracée dans `docs/dette.md` (devsecops) |
 | Server Action ou lecture appelée sans passer par le proxy | `exigerSession()` en tête de chaque action (via `actionProtegee()`) et de chaque page ou composant qui lit des données (`lireSession()` pour les éléments facultatifs du gabarit) ; le proxy n'est qu'un contrôle optimiste |
 | Redirection ouverte via `?depuis=` | `destinationSure()` n'accepte que les chemins internes (tests unitaires) |
 | Secrets `AUTH_*` partagés entre Production et Preview | Dette 🟠 ouverte (`docs/dette.md`), confiée au devsecops : secret distinct par environnement |
@@ -38,8 +38,8 @@ Session **sans état** : jeton JWT HS256 **signé** (non chiffré : il ne contie
 
 ## Fonctions de contrôle
 - `tests/unit/auth.test.ts` : jeton (signature, expiration), identifiants, `destinationSure()`.
-- `tests/unit/actions-securite.test.ts` et `tests/unit/action-protegee.test.ts` : toute Server Action passe par `actionProtegee()`, qui exige la session.
-- `src/server/auth/config.ts` : démarrage refusé si `AUTH_SECRET` fait moins de 32 caractères ou si le hash n'est pas un hash bcrypt valide.
+- `tests/unit/actions-securite.test.ts` et `tests/unit/action-protegee.test.ts` : toute Server Action métier passe par `actionProtegee()`, qui exige la session ; seule exception listée dans le test : `auth.ts` (connexion, déconnexion).
+- `src/server/auth/config.ts` : la configuration est validée à la première utilisation (`configAuth()`, appelée par `proxy.ts` et `dal.ts`), pas au démarrage. Si `AUTH_SECRET` fait moins de 32 caractères ou si le hash n'est pas un hash bcrypt valide, le processus démarre mais **toute requête échoue** avec une erreur explicite.
 - Preview fonctionnelle (`docs/stack.md`) : une page protégée sans session redirige vers `/connexion`.
 
 ## Sources

@@ -20,11 +20,13 @@ Le stock est valorisé au coût moyen pondéré (CMP), calculé tous lieux confo
    - Transfert : ne change ni la valeur ni la quantité totales
    - Annulation d'entrée : `valeur -= q × prix_achat d'origine`, **exacte**, car elle n'est autorisée que si aucune sortie non annulée de l'article n'a eu lieu depuis l'entrée (RG-21, amendement du 13/12/2026, voir ci-dessous)
    - Annulation de sortie : `valeur += valeur enregistrée sur la sortie`
-2. **Verrou pessimiste**, dans une transaction et toujours dans cet ordre (`src/server/services/verrous.ts`) :
-   1. `SELECT … FOR UPDATE` sur la ligne `ARTICLE` : toute écriture de stock d'un article (entrée, sortie, transfert, annulation, seuils) est ainsi sérialisée ;
-   2. pour une annulation, le mouvement d'origine `FOR UPDATE` (statut relu sous verrou) ;
+2. **Verrou pessimiste**, dans une transaction, pris dans cet ordre (helpers dans `src/server/services/verrous.ts`, étape 2 dans `src/server/services/mouvements/annulation.ts`) :
+   1. `SELECT … FOR UPDATE` sur la ligne `ARTICLE` (`verrouillerArticle()`), dans **tous** les cas d'usage qui écrivent du stock : entrée, sortie, transfert, annulation, seuils ;
+   2. pour une annulation seulement, le mouvement d'origine `FOR UPDATE` (statut relu sous verrou) ;
    3. le ou les `LIEU` concernés `FOR SHARE`, par `id` croissant (bloque une désactivation concurrente du lieu) ;
-   4. les lignes `STOCK` concernées `FOR UPDATE` (par `lieu_id` croissant quand il y en a plusieurs).
+   4. les lignes `STOCK` concernées, verrouillées soit par `SELECT … FOR UPDATE` (sortie ; transfert, par `lieu_id` croissant ; retrait lors d'une annulation d'entrée ou de transfert), soit implicitement par `INSERT … ON CONFLICT DO UPDATE` (entrée ; ajout lors d'une annulation de sortie ou de transfert ; arrivée d'un transfert ; seuils). **Leur ordre n'est pas garanti** : l'annulation d'un transfert verrouille l'arrivée (`FOR UPDATE`) avant le départ (upsert), quel que soit l'ordre des identifiants.
+
+   **Invariant (garantie anti-interblocage)** : aucune écriture de `STOCK` sans verrou préalable de l'`ARTICLE` (étape 1). C'est ce verrou, et non l'ordre des lignes `STOCK`, qui sérialise les écritures d'un même article et exclut l'interblocage. Retirer ou contourner l'étape 1 (traitement par lot, script de correction…) exige un nouvel ADR.
 3. **Filets en base** : `CHECK (quantite >= 0)` sur `STOCK`, `CHECK (quantite_totale >= 0)` et `CHECK (valeur_totale >= 0)` sur `ARTICLE`, `CHECK (quantite > 0)` sur `MOUVEMENT`, `UNIQUE (annule_mouvement_id)`, `UNIQUE (idempotency_key)`.
 4. **Types** : `NUMERIC(14,3)` pour les quantités, `NUMERIC(16,4)` pour les valeurs, `Decimal` côté application, aucun `float`.
 
@@ -44,9 +46,9 @@ Le stock est valorisé au coût moyen pondéré (CMP), calculé tous lieux confo
 ## Risques et mitigations
 | Risque | Mitigation |
 |---|---|
-| Interblocage lors d'opérations multi-lignes | Ordre de verrouillage fixe (décision, point 2) ; le verrou de l'article sérialise toutes les écritures d'un même article, et les lieux sont pris par `id` croissant |
+| Interblocage lors d'opérations multi-lignes | Invariant du point 2 : verrou de l'article avant toute écriture de `STOCK` ; les lieux sont en plus pris par `id` croissant. Contrôle : revue tech lead de toute PR qui écrit dans `STOCK` (aucun test automatique de l'invariant) |
 | Valeur résiduelle non nulle quand la quantité vaut 0 (arrondis) | Remise à 0 de la valeur quand la quantité atteint 0 |
-| Désynchronisation entre `STOCK` et `MOUVEMENT` | **Engagé en V1** : les deux sont écrits dans la même transaction, et les tests d'intégration vérifient stock et valeur après chaque cas d'usage. **Cible (non engagée en V1)** : contrôle de rapprochement « somme des mouvements = stock » en test d'intégration et en tâche hebdomadaire ; aucune implémentation à ce jour, ligne de `docs/dette.md` à créer par le tech lead |
+| Désynchronisation entre `STOCK` et `MOUVEMENT` | **Engagé en V1** : les deux sont écrits dans la même transaction, et les tests d'intégration vérifient stock et valeur après chaque cas d'usage. **Cible (non engagée en V1)** : contrôle de rapprochement « somme des mouvements = stock » en test d'intégration et en tâche hebdomadaire ; aucune implémentation à ce jour, tracé dans `docs/dette.md` |
 | Saisie antidatée demandée plus tard | Nécessitera un recalcul par rejeu de l'historique : nouvel ADR |
 
 ## Amendement du 13/12/2026 — annulation d'une entrée (RG-21)
@@ -56,7 +58,7 @@ Le stock est valorisé au coût moyen pondéré (CMP), calculé tous lieux confo
 
 ## Fonctions de contrôle
 - Contraintes déclarées dans `src/server/db/schema.ts` ; `npx drizzle-kit check` (CI) échoue si les migrations divergent du schéma.
-- Concurrence et interblocage (PostgreSQL 16 en CI) : `tests/integration/sortie.test.ts` (deux sorties de 3 sur 5 ; 10 sorties de 1 sur 10 → stock et valeur à 0), `tests/integration/transfert.test.ts` (transfert et sortie simultanés ; 20 transferts croisés sans interblocage), `tests/integration/annulation.test.ts` (double annulation simultanée), `tests/integration/seuils-alertes.test.ts` (seuil et mouvements simultanés).
+- Concurrence et interblocage (PostgreSQL 16 en CI) : `tests/integration/sortie.test.ts` (deux sorties de 3 sur 5 ; 10 sorties de 1 sur 10 → stock et valeur à 0), `tests/integration/transfert.test.ts` (transfert et sortie simultanés ; 20 transferts croisés A↔B sans interblocage, sans annulation), `tests/integration/annulation.test.ts` (double annulation simultanée du même mouvement), `tests/integration/seuils-alertes.test.ts` (seuil et mouvements simultanés). Aucun test ne fait concourir une annulation de transfert avec d'autres mouvements : l'absence d'interblocage dans ce cas repose sur l'invariant du point 2.
 - Idempotence : `tests/integration/entree.test.ts` (double envoi simultané).
 - Calcul du CMP et arrondis : `tests/unit/quantite-valorisation.test.ts`.
 

@@ -37,7 +37,7 @@ Deux briques de la décision initiale ont été remplacées à l'implémentation
 ## Risques et mitigations
 | Risque | Mitigation |
 |---|---|
-| Server Action appelée sans authentification | Toute action est construite avec `actionProtegee()` (authentification par `exigerSession()`, validation Zod), vérifié en CI par `tests/unit/actions-securite.test.ts` |
+| Server Action appelée sans authentification | Toute action **métier** est construite avec `actionProtegee()` (authentification par `exigerSession()`, validation Zod), vérifié en CI par `tests/unit/actions-securite.test.ts` ; seule exception, publique par conception et listée dans ce test : `src/server/actions/auth.ts` (connexion et déconnexion) |
 | Base Neon gratuite mise en veille, d'où une latence au réveil | Acceptable pour un seul utilisateur ; à surveiller |
 | Dépendance à Vercel | Le domaine et les services ne dépendent pas de Vercel. Sortie possible par un build Next.js `output: "standalone"` déployé en conteneur ; ⚠️ Hypothèse : ce mode n'est **pas activé** aujourd'hui (`next.config.ts`) et n'a jamais été testé, coût estimé de la sortie : une ligne de configuration, un Dockerfile, et le remplacement des variables d'environnement et des previews Vercel |
 | ⚠️ Écart de processus : aucun modèle de menaces (`docs/securite/menaces/`) n'a été produit pour l'exposition de l'application | Modèle de menaces rétroactif à produire par le **devsecops** (voir ADR-0004 pour l'authentification) |
