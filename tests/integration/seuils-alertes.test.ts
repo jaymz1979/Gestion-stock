@@ -215,4 +215,22 @@ describe("US-09 Alertes de réapprovisionnement", () => {
     ]);
     expect(await compterAlertes(db)).toBe(4);
   });
+
+  it("borne la liste à la limite demandée, dans le même ordre ; le compteur garde le total", async () => {
+    const a1 = await unArticle(db, "B-ART");
+    const a2 = await unArticle(db, "A-ART");
+    const atelier = await unLieu(db, "Atelier");
+    const magasin = await unLieu(db, "Magasin");
+    for (const a of [a1, a2]) for (const l of [atelier, magasin]) await seuil(a.id, l.id, "1");
+
+    const apercu = await listerAlertes(db, { limite: 3 });
+
+    expect(apercu.map((a) => `${a.reference} / ${a.lieu}`)).toEqual([
+      "A-ART / Atelier",
+      "B-ART / Atelier",
+      "A-ART / Magasin",
+    ]);
+    expect(await compterAlertes(db)).toBe(4);
+    expect(await listerAlertes(db, { limite: 10 })).toHaveLength(4);
+  });
 });

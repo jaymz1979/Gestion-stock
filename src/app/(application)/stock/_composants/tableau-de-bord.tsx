@@ -25,14 +25,13 @@ import { TexteDoux } from "@/components/ui/texte";
 import { mad } from "./format";
 
 /** Nombre d'alertes détaillées sur le tableau de bord ; la liste complète est sur /alertes. */
-const ALERTES_EN_APERCU = 3;
+export const ALERTES_EN_APERCU = 3;
 
 /** RG-24 / RG-32 : indicateurs, alertes mises en avant, répartition de la valeur. */
 export function TableauDeBord(props: {
   synthese: SyntheseStock;
-  alertes: Alerte[];
-  /** Nombre d'articles de la vue Stock (dépend des filtres). */
-  articles: { nombre: number; filtres: boolean };
+  /** Premières alertes (au plus `ALERTES_EN_APERCU`) et nombre total d'alertes. */
+  alertes: { apercu: Alerte[]; total: number };
 }) {
   const { synthese, alertes } = props;
   return (
@@ -45,22 +44,18 @@ export function TableauDeBord(props: {
           className="col-span-3 lg:col-span-2"
           misEnAvant
         />
-        <Indicateur
-          libelle={props.articles.filtres ? "Articles trouvés" : "Articles actifs"}
-          icone={Boxes}
-          valeur={props.articles.nombre}
-        />
+        <Indicateur libelle="Articles actifs" icone={Boxes} valeur={synthese.nombreArticles} />
         <Indicateur libelle="Lieux actifs" icone={MapPin} valeur={synthese.parLieu.length} />
         <Indicateur
           libelle="Alertes"
-          icone={alertes.length > 0 ? TriangleAlert : CircleCheck}
-          valeur={alertes.length}
-          ton={alertes.length > 0 ? "danger" : "succes"}
+          icone={alertes.total > 0 ? TriangleAlert : CircleCheck}
+          valeur={alertes.total}
+          ton={alertes.total > 0 ? "danger" : "succes"}
           href="/alertes"
         />
       </div>
 
-      {alertes.length > 0 && <ApercuAlertes alertes={alertes} />}
+      {alertes.total > 0 && <ApercuAlertes {...alertes} />}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Repartition
@@ -155,8 +150,7 @@ function Indicateur(props: {
   );
 }
 
-function ApercuAlertes({ alertes }: { alertes: Alerte[] }) {
-  const reste = alertes.length - ALERTES_EN_APERCU;
+function ApercuAlertes({ apercu, total }: { apercu: Alerte[]; total: number }) {
   return (
     <section
       aria-labelledby="titre-alertes"
@@ -169,7 +163,7 @@ function ApercuAlertes({ alertes }: { alertes: Alerte[] }) {
         <TriangleAlert aria-hidden className="size-5" />À réapprovisionner
       </h2>
       <ul className="mt-3 space-y-2">
-        {alertes.slice(0, ALERTES_EN_APERCU).map((a) => (
+        {apercu.map((a) => (
           <li
             key={`${a.articleId}-${a.lieuId}`}
             className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-surface px-3 py-1"
@@ -186,7 +180,7 @@ function ApercuAlertes({ alertes }: { alertes: Alerte[] }) {
         ))}
       </ul>
       <LienTexte href="/alertes" ton="danger" className="mt-2">
-        {reste > 0 ? `Voir les ${alertes.length} alertes` : "Voir le détail"}
+        {total > apercu.length ? `Voir les ${total} alertes` : "Voir le détail"}
         <ArrowRight aria-hidden className="size-4" />
       </LienTexte>
     </section>

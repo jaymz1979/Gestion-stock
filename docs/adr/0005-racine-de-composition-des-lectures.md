@@ -1,6 +1,6 @@
 # ADR-0005 — Racine de composition des lectures (`server/lectures.ts`) et règle de dépendance vérifiée
 
-**Statut** : Proposé (passe à Accepté à la fusion de la PR #17) · **Date** : 2026-12-13
+**Statut** : Accepté (PR #17 fusionnée le 2026-12-13) · **Date** : 2026-12-13
 
 ## Contexte
 La règle écrite `app → server/actions → server/services → domain` ne disait pas comment une page (Server Component) lit des données : les Server Actions sont des points d'entrée d'écriture, et les services reçoivent `db` en paramètre. Résultat : 8 fichiers de `src/app` et `src/components` importaient `server/db` pour passer `getDb()` aux services. La règle n'était vérifiée par aucun outil, et le domaine (`src/domain`) ne l'était pas non plus.
